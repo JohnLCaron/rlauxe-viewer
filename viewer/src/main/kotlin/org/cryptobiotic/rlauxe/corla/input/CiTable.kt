@@ -177,7 +177,7 @@ class ColoradoInputTable(
             stateMvrs = input.countyStrataMap.values.sumOf{ it.stateMvrs }
             totalMvrs = countyMvrs + stateMvrs
 
-            val selected: Map<String, ContestSelection> = ContestSelection.readFromFile(input.contestSelectionFile)
+            val selected: Map<String, ContestSelection> = ContestSelection.readFromFile(input.contestSelectionFile())
             targetedContests = selected.size
         }
 

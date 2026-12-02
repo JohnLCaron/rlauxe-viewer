@@ -317,7 +317,8 @@ class CvContests(
             if ((bean.counties()?.size ?: 0) > 55) bean.setInclude(true) // statewide
             if (bean.getName().contains("Judicial District")) bean.setInclude(true)
             if (bean.getName().startsWith("Regent")) bean.setInclude(true)
-            if (bean.getName().startsWith("Regional")) bean.setInclude(true)
+            if (bean.getName().contains("Regional")) bean.setInclude(true)
+            if (bean.getName().contains("Conservation District")) bean.setInclude(true)
             if (bean.getName().startsWith("Representative to the")) bean.setInclude(true)
             if (bean.getName().startsWith("State")) bean.setInclude(true)
         }
@@ -490,7 +491,7 @@ acNu = 614, cvrNu = 597 diff = 17
     }
 }
 
-// TODO use in Counties as CountySampling
+// TODO use bean in Counties as CountySampling
 class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: ContestRound?, val counties: List<CountyContestData>?, val county: String?, val sampleChanged: (Boolean) -> Any) {
     var mvrLimit: Int = -1
     val orgHave = contestRound?.haveSampleSize ?: 0

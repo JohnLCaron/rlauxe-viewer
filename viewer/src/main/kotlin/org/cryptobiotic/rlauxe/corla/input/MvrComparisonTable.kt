@@ -70,7 +70,7 @@ class MvrComparisonTable(
     fun setColoradoInput(input: StatewideInput, county: String? = null) {
         mvrComparisonTable.setBeans(emptyList())
         // we want the low level details
-        val (header, lines) = readContestComparisonCsv(input.mvrComparisonFile, county=null)
+        val (header, lines) = readContestComparisonCsv(input.mvrComparisonFile(), county=null)
         MvrComparisonBean.checkHeaders(input, header)
 
         val mvrComparisions = mutableListOf<MvrComparisonBean>()
