@@ -10,8 +10,10 @@ import org.cryptobiotic.rlauxe.auditcenter.ComparisonMvr
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.co.auditcenter.MvrComparison
-import org.cryptobiotic.rlauxe.co.input.ContestMvrComparisons
-import org.cryptobiotic.rlauxe.co.input.MvrMergedComparison
+import org.cryptobiotic.rlauxe.co.input.ContestMvrErrors
+import org.cryptobiotic.rlauxe.co.input.CountyMvrs
+import org.cryptobiotic.rlauxe.co.input.MvrComparisons
+import org.cryptobiotic.rlauxe.co.input.MvrFromActivity
 import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.IndependentWindow
@@ -38,7 +40,7 @@ class MvrSampleTable(
     private val split1: JSplitPane
     // private val split2: JSplitPane
 
-    var contestMvrComparisons: ContestMvrComparisons? = null
+    var contestMvrComparisons: MvrComparisons? = null
 
     init {
         /* mvrSampleTable = BeanTable(
@@ -83,7 +85,7 @@ class MvrSampleTable(
 
     fun setColoradoInput(stateInput: StatewideInput, county: String?) {
         logger.debug { "MvrSampleTable setColoradoInput ${stateInput.name()} $county" }
-        contestMvrComparisons = ContestMvrComparisons(stateInput, stateInput.mergedInfo().mergedContestInfo, keepLines = true)
+        contestMvrComparisons = MvrComparisons(stateInput, stateInput.mergedInfo().mergedContestInfo, keepLines = true)
 
         /* if (county != null) {
             this.corlaPrngCounty = CorlaPrngCounty(stateInput, county)
@@ -95,7 +97,7 @@ class MvrSampleTable(
         comparisonLineTable.setBeans(null)
 
         if (county != null) {
-            val mvrInfos: List<MvrMergedComparison> = contestMvrComparisons!!.getMvrsForCounty(county)
+            val mvrInfos: List<MvrFromActivity> = contestMvrComparisons!!.getMvrsForCounty(county)
             logger.debug { "mvrInfoTable ${mvrInfos.size} mvrs" }
             val beans = mutableListOf<MvrMergedComparisonBean>()
             mvrInfos.forEach { mvr ->
@@ -151,7 +153,7 @@ class MvrSampleTable(
 
     //////////////////////////////////////////////////////
 
-    class MvrMergedComparisonBean(val mvr: MvrMergedComparison) {
+    class MvrMergedComparisonBean(val mvr: MvrFromActivity) {
         val dbid = mvr.dbId
         val county = mvr.county
         val imprintedId = ImprintedId(mvr.imprintedId)
