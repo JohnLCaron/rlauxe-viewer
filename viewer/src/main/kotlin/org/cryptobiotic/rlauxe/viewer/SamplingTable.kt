@@ -19,7 +19,7 @@ import org.cryptobiotic.rlauxe.core.ContestWithAssertions
 import org.cryptobiotic.rlauxe.persist.AuditRecord.Companion.read
 import org.cryptobiotic.rlauxe.persist.CountyAuditRecord
 import org.cryptobiotic.rlauxe.persist.CountyContestData
-import org.cryptobiotic.rlauxe.strata.Strata
+import org.cryptobiotic.rlauxe.strata.Stratum
 import org.cryptobiotic.rlauxe.strata.calcCountyStrataWant
 import org.cryptobiotic.rlauxe.util.*
 import org.cryptobiotic.rlauxe.viewer.CorlaContestsTable.CorlaContestBean
@@ -203,7 +203,7 @@ class SamplingTable(
 
         val countyList = mutableListOf<CountyBeanOld>()
         val _countyMap = mutableMapOf<String, CountyBeanOld>()
-        for (countyData in countyAudit!!.countyData) {
+        for (countyData in countyAudit!!.strata) {
             val bean = CountyBeanOld(countyData)
             if (bean.name == "Statewide") statewide = bean
             else countUniformMvrs += bean.corlaSampling // statewide now included in counties, so dont count twice
@@ -213,8 +213,8 @@ class SamplingTable(
         }
         countyMap = _countyMap
 
-        val totalPopulation = countyAudit!!.countyData.filter { it.strataName != "Statewide"}.sumOf { it.population }
-        val countyTotal = CountyBeanOld( Strata("=Total", countUniformMvrs, totalPopulation))
+        val totalPopulation = countyAudit!!.strata.filter { it.strataName != "Statewide"}.sumOf { it.population }
+        val countyTotal = CountyBeanOld( Stratum("=Total", countUniformMvrs, totalPopulation, countUniformMvrs))
         countyList.add(countyTotal)
 
         // sort counties by nmvrs
@@ -225,7 +225,7 @@ class SamplingTable(
         // if (statewide != null) statewide.nmvrsUniform = countUniformMvrs;
         this.countyMap = countyList.associateBy { it.name }
         this.countyContestData = countyAudit!!.countyContestData
-        countMvrsByCounty()
+        countMvrsByCounty() // wtf? is there a side effect ??
 
         this.contestMap =  countyAudit!!.contests.associateBy { it.id }
         this.contestRoundMap =  lastAuditRound!!.contestRounds.associateBy { it.id }
@@ -424,8 +424,8 @@ class SamplingTable(
 
             // if uniform
             val contestsIncluded: List<ContestRound> = contestTable.beans.map { it.contestRound }.filterNotNull().filter { it.included }
-            val countyStrata: List<Strata> = calcCountyStrataWant(contestsIncluded, auditRiskLimit)
-            lastAuditRound!!.countyStrata = countyStrata
+            val countyStrata: List<Stratum> = calcCountyStrataWant(contestsIncluded, auditRiskLimit)
+            val strata = countyAudit!!.strata
             logger.debug(String.format("call resampleAndSaveResults wantFromPools=$countyStrata"))
             if (config!!.isUniform) {
                 lastAuditRound!!.auditorMaxNewMvrs = 8245 // WTF !!
@@ -496,14 +496,13 @@ class SamplingTable(
 
     fun countMvrsByCounty() {
         var countMvrs = 0
-        val mvrCounts = countyAudit!!.countMvrsByCounty() // mvr counts (cardStyle sampling)
-        for (countyData in mvrCounts.values) {
-            val countyBean = countyMap.get(countyData.strataName)
+        for (stratum in countyAudit!!.strata) {
+            val countyBean = countyMap.get(stratum.strataName)
             if (countyBean != null) {
-                countyBean.rlauxeSampling = countyData.nmvrs
-                countMvrs += countyData.nmvrs
+                countyBean.rlauxeSampling = stratum.nmvrs
+                countMvrs += stratum.nmvrs
             } else {
-                logger.warn("cant find countyName '" + countyData.strataName + "'")
+                logger.warn("cant find countyName '" + stratum.strataName + "'")
             }
         }
         if (totalBean != null) {
@@ -539,7 +538,7 @@ class SamplingTable(
 }
 
 ////////////////////////////////////////////////////////////////
-class CountyBeanOld(countyData: Strata) {
+class CountyBeanOld(countyData: Stratum) {
     val name: String
     val population: Int
     val corlaSampling: Int

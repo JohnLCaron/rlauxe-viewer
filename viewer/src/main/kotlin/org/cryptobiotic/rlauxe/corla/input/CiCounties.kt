@@ -5,7 +5,7 @@
 package org.cryptobiotic.rlauxe.corla.input
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.co.input.StrataInfo
+import org.cryptobiotic.rlauxe.strata.Stratum
 import org.cryptobiotic.rlauxe.corlaInput.RedactionCount
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
@@ -101,7 +101,7 @@ class CiCounties(
         logger.debug { "setColoradoInput to ${input.name()}." }
 
         countyTable.setBeans(emptyList())
-        val strataMap: Map<String, StrataInfo> = input.countyStrataMap
+        val strataMap: Map<String, Stratum> = input.countyStrataMap
 
         val countySummaryData ="/resources/data/cases/corla/countySummaryData/${input.name()}.csv"
         val inputDataMap = try {
@@ -164,7 +164,7 @@ class CiCounties(
     // data class CountyInputData(val county: String, val manifestCount: Int, val ncvrs, val cvrInManifest: Int, val cvrNoManifest:Int,
 //    val manifestNoCvr: Int, val ngroups: Int, val minCards: Int)
 
-    class CountyTabBean(val county: String, val countyTab: Map<String, TabulateCounty>, val strata: StrataInfo,
+    class CountyTabBean(val county: String, val countyTab: Map<String, TabulateCounty>, val strata: Stratum,
                         val countyInput: CountyInput?, val data: CountyInputData?, val rc: RedactionCount?) {
         val ncontests = countyTab.size
 
@@ -184,7 +184,7 @@ class CiCounties(
         // fun getManifest() =  data?.manifestCount ?: 0
         fun getCvrUnredacted() =  data?.unredactedCvrs ?: 0
         fun getCvrRedacted() =  data?.redactedCvrs ?: 0
-        fun getCvrInManifest() =  data?.cvrInManifest ?: 0
+        fun getManifestCount() =  data?.manifestCount ?: 0
         fun getCvrNoManifest() =  data?.cvrNoManifest ?: 0
         fun getManifestNoCvr() =  data?.manifestNoCvr ?: 0
         fun getPythonNredact() =  rc?.pythonNredact ?: 0
@@ -202,7 +202,7 @@ class CiCounties(
 
         fun show() = buildString {
             appendLine("Contest Tabulations for this County")
-            appendLine(countyTab)
+            countyTab.values.forEach{ appendLine(it) }
         }
 
         companion object {

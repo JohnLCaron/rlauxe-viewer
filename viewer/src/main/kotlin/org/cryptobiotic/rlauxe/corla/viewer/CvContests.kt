@@ -379,9 +379,31 @@ class CvContests(
     fun showInfo(): String = buildString {
         if (countyAudit == null) return ""
 
+        val statusCount = mutableMapOf< TestH0Status, Int>()
+        countyAudit!!.contests.forEach { contestUI ->
+            val count = statusCount.getOrDefault(contestUI.preAuditStatus, 0)
+            statusCount[contestUI.preAuditStatus] = count + 1
+        }
+        appendLine("Contest preAuditStatus ${countyAudit!!.contests.size} contests")
+        statusCount.toSortedMap().forEach {
+            appendLine("  ${it.value} == ${it.key}")
+        }
+        appendLine()
+
         appendLine("Audit record at ${countyAudit!!.topdir}")
         appendLine(config!!.show())
         if (lastAuditRound != null) {
+
+            val statusCount = mutableMapOf< TestH0Status, Int>()
+            lastAuditRound!!.contestRounds.forEach { contestRound ->
+                val count = statusCount.getOrDefault(contestRound.status, 0)
+                statusCount[contestRound.status] = count + 1
+            }
+            appendLine("Contest Round ${lastAuditRound!!.roundIdx} status  ${lastAuditRound!!.contestRounds.size} contests")
+            statusCount.toSortedMap().forEach {
+                appendLine("  ${it.value} == ${it.key}")
+            }
+            appendLine()
 
             appendLine("AuditRounds")
             var totalExtra = 0
@@ -508,7 +530,7 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
         if (oldState != include) {
             contestRound!!.included = include
             if (!include) {
-                contestRound!!.status = TestH0Status.AuditorRemoved
+                // contestRound!!.status = TestH0Status.AuditorRemoved
                 contestRound!!.haveSampleSize = 0
             } else {
                 contestRound!!.status = contestUA.preAuditStatus
@@ -583,7 +605,7 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
     }
 
     fun getCorlaEstMvrs(): Int {
-        if (!targeted()) return -1 // no estimate if not targeted
+        // if (!targeted()) return -1 // no estimate if not targeted
         val CORLAsample = contestUA.contest.info().metadata.get("CORLAestMvrs") ?: return -1
         return CORLAsample.toInt()
     }
@@ -609,7 +631,6 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
         val contest = contestUA.contest
         val haveMvrss: String = contest.info().metadata.get("StrataNmvrs") ?: return 1.0
         val minAssertion: Assertion = contestUA.minAssertion() ?: return 1.0
-
         return estRiskStandardBet(getCorlaVoteMargin(), getCorlaStrata(), minAssertion.upper, haveMvrss.toInt())
     }
 
@@ -758,7 +779,7 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
         fun editableProperties() = "include maxRisk"
 
         @JvmStatic
-        fun hiddenProperties() = "contestRound contestUA sampleChanged counties orgHave"
+        fun hiddenProperties() = "contestRound contestUA sampleChanged counties orgHave county"
     }
 }
 
