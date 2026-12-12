@@ -253,42 +253,55 @@ class RlauxeContestsTable(
 
     fun showInfo(): String = buildString {
         if (auditRecord == null) { return "no audit record" }
-        resetAuditRecord()
+        // WHY resetAuditRecord()
+
+        val statusCount = mutableMapOf< TestH0Status, Int>()
+        auditRecord!!.contests.forEach { contestUI ->
+            val count = statusCount.getOrDefault(contestUI.preAuditStatus, 0)
+            statusCount[contestUI.preAuditStatus] = count + 1
+        }
+        appendLine("Contest preAuditStatus ${auditRecord!!.contests.size} contests")
+        statusCount.toSortedMap().forEach {
+            appendLine("  ${it.value} == ${it.key}")
+        }
+        appendLine()
 
         appendLine("Audit record at ${auditRecord!!.topdir}")
         appendLine(" ${config!!.show()}")
-        appendLine("  auditable contests in first round = ${auditRecord!!.rounds.first().contestRounds.size}")
-        appendLine()
-        var totalExtra = 0
-        var totalMvrs = 0
-        for (round in auditRecord!!.rounds) {
-            if (round.auditWasDone) {
-                val roundIdx = round.roundIdx
-                val nmvrs = round.samplePrns.size
-                appendLine("  number of Mvrs in round $roundIdx = $nmvrs")
-                appendLine("    mvrsUsed = ${round.mvrsUsed}")
-                appendLine("    extraMvrs = ${round.mvrsUnused}")
-                totalExtra += round.mvrsUnused
-                totalMvrs += round.newmvrs
+        if (auditRecord!!.rounds.isNotEmpty()) {
+            appendLine("  auditable contests in first round = ${auditRecord!!.rounds.first().contestRounds.size}")
+            appendLine()
+            var totalExtra = 0
+            var totalMvrs = 0
+            for (round in auditRecord!!.rounds) {
+                if (round.auditWasDone) {
+                    val roundIdx = round.roundIdx
+                    val nmvrs = round.samplePrns.size
+                    appendLine("  number of Mvrs in round $roundIdx = $nmvrs")
+                    appendLine("    mvrsUsed = ${round.mvrsUsed}")
+                    appendLine("    extraMvrs = ${round.mvrsUnused}")
+                    totalExtra += round.mvrsUnused
+                    totalMvrs += round.newmvrs
+                }
             }
-        }
-        appendLine()
-        appendLine("  total mvrs used = ${totalMvrs}")
-        appendLine("  total extraMvrs = ${totalExtra}")
+            appendLine()
+            appendLine("  total mvrs used = ${totalMvrs}")
+            appendLine("  total extraMvrs = ${totalExtra}")
 
-        val contestsMap = mutableMapOf<Int, ContestRound>()
-        auditRecord!!.rounds.forEach { auditRound ->
-            auditRound.contestRounds.forEach { contestRound ->
-                contestsMap[contestRound.id] = contestRound
+            val contestsMap = mutableMapOf<Int, ContestRound>()
+            auditRecord!!.rounds.forEach { auditRound ->
+                auditRound.contestRounds.forEach { contestRound ->
+                    contestsMap[contestRound.id] = contestRound
+                }
             }
+            val statusMap = mutableMapOf<TestH0Status, Int>()
+            contestsMap.values.forEach { contestRound ->
+                val accum = statusMap.getOrDefault(contestRound.status, 0)
+                statusMap[contestRound.status] = accum + 1
+            }
+            appendLine("\nContest audit status (${statusMap.values.sum()} contests)")
+            statusMap.forEach { appendLine("  ${Naming.status(it.key)} = ${it.value}") }
         }
-        val statusMap = mutableMapOf<TestH0Status, Int>()
-        contestsMap.values.forEach { contestRound ->
-            val accum = statusMap.getOrDefault(contestRound.status, 0)
-            statusMap[contestRound.status] = accum + 1
-        }
-        appendLine("\nContest audit status (${statusMap.values.sum()} contests)")
-        statusMap.forEach { appendLine("  ${Naming.status(it.key)} = ${it.value}")}
     }
 
     fun showContest(bean: RlauxeContestBean): String {

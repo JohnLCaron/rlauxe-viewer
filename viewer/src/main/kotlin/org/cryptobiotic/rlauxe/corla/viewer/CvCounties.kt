@@ -14,11 +14,11 @@ import org.cryptobiotic.rlauxe.core.ContestWithAssertions
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CountyAuditRecord
 import org.cryptobiotic.rlauxe.persist.CountyContestData
-import org.cryptobiotic.rlauxe.strata.Strata
 import org.cryptobiotic.rlauxe.util.dfn
 import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.viewer.AuditRecordViewerIF
 import org.cryptobiotic.rlauxe.viewer.INFO_BOUNDS
+import org.cryptobiotic.rlauxe.strata.Stratum
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -49,6 +49,7 @@ class CvCounties(
     //private val split2: JSplitPane
 
     // private var auditRecordLocation: String? = "none"
+    // private var strata = emptyMap<String, Stratum>()
     private var countyAudit: CountyAuditRecord? = null
     private var lastAuditRound: AuditRound? = null
 
@@ -148,6 +149,7 @@ class CvCounties(
             return false
         }
 
+        // this.strata = auditRecord.strata.associateBy{ it.strataName }
         this.countyAudit = auditRecord
         this.config = countyAudit!!.config
         this.auditRiskLimit = config!!.riskLimit
@@ -167,9 +169,9 @@ class CvCounties(
         // countyTable
         val countyList = mutableListOf<CountyBean>()
         val _countyMap = mutableMapOf<String, CountyBean>()
-        for (countyData in countyAudit!!.countyData) {
-            if (countyData.strataName != "Statewide") {
-                val bean = CountyBean(countyData, auditRiskLimit)
+        for (stratum in countyAudit!!.strata) {
+            if (stratum.strataName != "Statewide") {
+                val bean = CountyBean(stratum, auditRiskLimit)
                 countyList.add(bean)
                 _countyMap.put(bean.name, bean)
             }
@@ -194,7 +196,9 @@ class CvCounties(
 
     fun addTotal(countyList: MutableList<CountyBean>): Int {
         var population = 0
-        var corlaSampling = 0
+        var nmvrs = 0
+        var countyMvrs = 0
+        var stateMvrs = 0
         var rlauxeNmvrs = 0
         var totalDiff = 0
 
@@ -206,7 +210,9 @@ class CvCounties(
             if (bean.name != "=Total") {
                 // println(bean)
                 population += bean.population
-                corlaSampling += bean.corlaNmvrs
+                nmvrs += bean.nmvrs
+                stateMvrs += bean.stateMvrs
+                countyMvrs += bean.countyMvrs
                 rlauxeNmvrs += bean.rlauxeNmvrs
                 totalDiff += bean.getDiff()
                 totalContests += bean.ncontests ?: 0
@@ -215,7 +221,7 @@ class CvCounties(
             }
         }
 
-        val countyTotal = CountyBean( Strata("=Total", corlaSampling, population), auditRiskLimit)
+        val countyTotal = CountyBean( Stratum("=Total", nmvrs, population, countyMvrs=countyMvrs), auditRiskLimit)
         countyTotal.rlauxeNmvrs = rlauxeNmvrs
         countyTotal.totalDiff = totalDiff
         countyTotal.ncontests = totalContests
@@ -304,10 +310,15 @@ class CvCounties(
 }
 
 ////////////////////////////////////////////////////////////////
-class CountyBean(countyStrata: Strata, val auditRiskLimit: Double) {
-    val name: String
-    val population: Int
-    val corlaNmvrs: Int
+class CountyBean(countyStrata: Stratum, val auditRiskLimit: Double) {
+    val name: String = countyStrata.strataName
+    val population: Int = countyStrata.population
+    val nmvrs: Int = countyStrata.nmvrs
+    val nmvrsPct = 100 * nmvrs / population.toDouble()
+    val stateMvrs: Int = countyStrata.stateMvrs
+    val statePct = 100 * stateMvrs / population.toDouble()
+    val countyMvrs: Int = countyStrata.countyMvrs
+    val countyPct = 100 * countyMvrs / population.toDouble()
 
     var totalDiff: Int = 0
     var corlaSuccess: Int? = null
@@ -319,20 +330,13 @@ class CountyBean(countyStrata: Strata, val auditRiskLimit: Double) {
     //data class CountySample(val county: String, val nmvrs: Int, val ncountyContests: Int, val contestRisk: Map<Int, Pair<Double, Double>>)
     var contestRisk: Map<Int, Pair<Double, Double>> = emptyMap()
 
-    init {
-        this.name = countyStrata.strataName
-        this.population = countyStrata.population
-        this.corlaNmvrs = countyStrata.nmvrs
-    }
-
-    fun getCorlaSamplePct() = 100 * corlaNmvrs / population.toDouble()
     fun getRlauxeSamplePct() = 100 * rlauxeNmvrs / population.toDouble()
 
     fun getDiff(): Int {
         return when {
             (totalDiff != 0) -> totalDiff
             (rlauxeNmvrs == 0) -> 0
-            else -> corlaNmvrs - rlauxeNmvrs
+            else -> nmvrs - rlauxeNmvrs
         }
     }
 
@@ -349,7 +353,7 @@ class CountyBean(countyStrata: Strata, val auditRiskLimit: Double) {
     }
 
     fun show() = buildString {
-        appendLine("county='$name', population=$population, corlaNmvrs=$corlaNmvrs, rlauxeNmvrs=$rlauxeNmvrs, diff=${getDiff()} ncontests=$ncontests")
+        appendLine("county='$name', population=$population, corlaNmvrs=$nmvrs, rlauxeNmvrs=$rlauxeNmvrs, diff=${getDiff()} ncontests=$ncontests")
         println()
         appendLine("contest,  Corla risk,  Rlauxe risk")
         contestRisk.toSortedMap().forEach {

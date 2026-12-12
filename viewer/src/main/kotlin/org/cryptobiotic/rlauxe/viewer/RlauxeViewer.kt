@@ -6,6 +6,7 @@ package org.cryptobiotic.rlauxe.viewer
 
 import com.github.michaelbull.result.unwrap
 import io.github.oshai.kotlinlogging.KotlinLogging
+import org.cryptobiotic.rlauxe.betting.TestH0Status
 import org.cryptobiotic.rlauxe.persist.AuditRecord
 
 import org.cryptobiotic.rlauxe.persist.AuditRecord.Companion.checkExists
@@ -78,7 +79,7 @@ class RlauxeViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewerMain(pr
         }
         this.rightPanel.add(actionsPanel, BorderLayout.EAST)
 
-    // TODO put into sepArate thread
+       // TODO put into separate thread
         val verifyAction: AbstractAction = object : AbstractAction() {
             override fun actionPerformed(e: ActionEvent) {
                 val verifier = VerifyContests(auditRecordDir, false)
@@ -93,7 +94,7 @@ class RlauxeViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewerMain(pr
         val infoAction: AbstractAction = object : AbstractAction() {
             override fun actionPerformed(e: ActionEvent) {
                 infoTA.setFont(infoTA.getFont().deriveFont(fontSize))
-                infoTA.setText(showInfo())
+                infoTA.setText(contestTable.showInfo())
                 infoWindow.show()
             }
         }
@@ -171,33 +172,6 @@ class RlauxeViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewerMain(pr
         fileChooser.save()
         auditRecordDirCB.save()
         logger.debug{"saveMine"}
-    }
-
-    fun showInfo() = buildString {
-        /* if (currentCountyInput != null) {
-            val cc = currentCountyInput
-            appendLine("electionName = ${cc.electionName}")
-            appendLine("countyName = ${cc.countyName}")
-            appendLine("manifestSource = ${cc.manifestSource}")
-            appendLine("cvrsSource = ${cc.cvrsSource}")
-            appendLine()
-            val corlaCvrs = countyCvrsTable.corlaCvrs
-            appendLine("         cvrs = ${nfn(corlaCvrs.cvrs().size, 6)}")
-            val nredactedCvrs = corlaCvrs.redaction().nredactedCvrs()
-            appendLine("redacted cvrs = ${nfn(nredactedCvrs, 6)}")
-            appendLine("   total cvrs = ${nfn(corlaCvrs.cvrs().size + nredactedCvrs, 6)}")
-            appendLine()
-            appendLine("# contests = ${corlaCvrs.schema.contests.size}")
-            appendLine("# redactedGroups = ${corlaCvrs.redaction().groups().size}")
-            appendLine("# cardStyles = ${corlaCvrs.cardStyles().size}")
-            val sumCardStyles = corlaCvrs.cardStyles().sumOf { it.countCards}
-            appendLine("sum cardStyles.count = ${sumCardStyles}")
-
-            appendLine()
-            appendLine("cvr file election name = ${corlaCvrs.electionName}")
-            appendLine("cvr file version = ${corlaCvrs.versionName}")
-
-        } */
     }
 
     companion object {
