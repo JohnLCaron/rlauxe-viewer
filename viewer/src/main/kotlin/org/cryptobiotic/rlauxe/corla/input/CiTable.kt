@@ -117,7 +117,8 @@ class ColoradoInputTable(
 
     fun setSelectedInput(bean: ColoradoInputBean) {
         this.selectedInputBean = bean
-        if (onlyContested) filterContested() else allContests(bean)
+        allContests(bean) // first set all
+        if (onlyContested) filterContested()
         setInput(bean.input)
     }
 
@@ -125,9 +126,10 @@ class ColoradoInputTable(
         this.selectedInputBean = inputBean
         contestTable.setBeans(emptyList())
 
+        // merged contests require to be in roundContests. Gunnison left out in 2020
         val contestTabs = inputBean.input.contestTabsAllCounties()
         val contestBeans = mutableListOf<CanonicalContestBean>()
-        inputBean.input.mergedContestMap.forEach {
+        inputBean.input.mergedContestInfo.forEach {
             contestBeans.add(CanonicalContestBean(it.key, it.value, contestTabs[it.key]))
         }
         contestTable.setBeans(contestBeans)

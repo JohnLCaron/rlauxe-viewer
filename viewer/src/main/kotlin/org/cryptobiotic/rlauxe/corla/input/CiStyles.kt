@@ -7,11 +7,18 @@ package org.cryptobiotic.rlauxe.corla.input
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.beans.BeanTable
+import org.cryptobiotic.rlauxe.beans.TableBeanProperty
+import org.cryptobiotic.rlauxe.co.simulate.EstCountyStyleNcards
+import org.cryptobiotic.rlauxe.co.simulate.EstMvrStyle
+import org.cryptobiotic.rlauxe.corla.CorlaStateContestInfoBuilder
+import org.cryptobiotic.rlauxe.corlaCounty.CorlaContestInfo
 import org.cryptobiotic.rlauxe.corlaCounty.CountyCardsFromManifest
+import org.cryptobiotic.rlauxe.corlaCounty.CountyTabsConverter
+import org.cryptobiotic.rlauxe.corlaInput.CountyInput
+import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
 import org.cryptobiotic.rlauxe.corlacvr.CardStyleId
-import org.cryptobiotic.rlauxe.corlacvr.CorlaCountyCvrsIF
 import org.cryptobiotic.rlauxe.corlacvr.CvrCardStyle
-import org.cryptobiotic.rlauxe.corlacvr.cleanCsvString
+import org.cryptobiotic.rlauxe.util.ContestTabulation
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -31,38 +38,55 @@ class CiStyles(
 ) : JPanel(), SubPanelIF {
 
     val tables = mutableListOf<BeanTable<out Any>>()
-    val precinctStyleTable: BeanTable<PrecinctStyleBean>
-    val stylesTable: BeanTable<SchemaStyleBean>
+    // val precinctStyleTable: BeanTable<PrecinctStyleBean>
+    val stylesTable: BeanTable<EstStyleBean>
+    val contestTabTable: BeanTable<ContestTabulationBean>
 
     // private val split1: JSplitPane
     private val split2: JSplitPane
 
-    // var corlaCvrs: CorlaCountyCvrsIF? = null
+    var stateInput: StatewideInput? = null
+    var contestInfoBuilder: CorlaStateContestInfoBuilder? = null
+    var estCountyCards: EstCountyStyleNcards? = null
+
+    var countyInput: CountyInput? = null
+    var converter: CountyTabsConverter? = null
+    var mvrStyles: List<EstMvrStyle> = emptyList()
     var currentCountyCards: CountyCardsFromManifest? = null
     var cardStyleMap = emptyMap<CardStyleId, CvrCardStyle>()
 
     init {
-        precinctStyleTable = BeanTable(
+        /* precinctStyleTable = BeanTable(
             PrecinctStyleBean::class.java, prefs.node("precinctStyleTable") as PreferencesExt, false,
             "Precinct Styles", "CvrRow", null
         )
-        tables.add(precinctStyleTable)
+        tables.add(precinctStyleTable) */
 
         stylesTable = BeanTable(
-            SchemaStyleBean::class.java, prefs.node("stylesTable") as PreferencesExt, false,
-            "Cvr Card Styles", "CvrCardStyle", null
+            EstStyleBean::class.java, prefs.node("stylesTable") as PreferencesExt, false,
+            "Cvr/Mvr Styles", "EstCardStyle", null
         )
         tables.add(stylesTable)
+
+        contestTabTable = BeanTable(
+            ContestTabulationBean::class.java, prefs.node("contestTable") as PreferencesExt, false,
+            "CountyContestTabs", "contest/county from tabulateCountyFile", null
+        )
+        /* countyContestTable.addPopupOption(
+            "Show Canonical Contest",
+            countyContestTable.makeShowAction(infoTA, infoWindow) { bean: CountyContestTabBean -> showCanonicalContest(bean) }
+        ) */
+        tables.add(contestTabTable)
 
         //cardTable.addPopupOption("Show Population", cardTable.makeShowAction(localInfo,
         //    bean -> ((cardTable) bean).show()));
         setFontSize(fontSize)
 
         // layout of tables
-        //split1 = JSplitPane(JSplitPane.VERTICAL_SPLIT, false, cvrTable, precinctStyleTable)
-        //split1.setDividerLocation(prefs.getInt("splitPos1", 600))
-        split2 = JSplitPane(JSplitPane.VERTICAL_SPLIT, false, precinctStyleTable, stylesTable)
+        split2 = JSplitPane(JSplitPane.VERTICAL_SPLIT, false, stylesTable, contestTabTable)
         split2.setDividerLocation(prefs.getInt("splitPos2", 1000))
+        //split1 = JSplitPane(JSplitPane.VERTICAL_SPLIT, false, precinctStyleTable, split2)
+        //split1.setDividerLocation(prefs.getInt("splitPos1", 600))
 
         setLayout(BorderLayout())
         add(split2, BorderLayout.CENTER)
@@ -81,39 +105,113 @@ class CiStyles(
     }
 
     // TODO CountyInput knows its StateInput
-    fun setCountyInput(countyCards: CountyCardsFromManifest?) {
+    fun setCountyInput(stateInput: StatewideInput, countyInput: CountyInput, countyCards: CountyCardsFromManifest?) {
+        if (stateInput != this.stateInput) {
+            this.stateInput = stateInput
+            this.contestInfoBuilder = CorlaStateContestInfoBuilder(stateInput)
+            this.estCountyCards = EstCountyStyleNcards(stateInput)
+        }
+        if (countyInput != this.countyInput) {
+            this.countyInput = countyInput
+            val countyName = countyInput.countyName
+            val countyAcTabs = stateInput.countyTabsAllContests()[countyName]!!
+            this.converter = CountyTabsConverter(countyName, countyAcTabs, stateInput, contestInfoBuilder!!.infosByName)
+            this.mvrStyles = estCountyCards!!.forCounty(countyName, converter!!, countyInput.countyPopulation())
+        }
+
         if (countyCards == null) return
         if (countyCards == currentCountyCards) return
         logger.debug { "CiStyles setCountyInput" }
-        setStyles(countyCards.corlaCvrs)
+
+        setBeans(countyCards)
         currentCountyCards = countyCards
     }
 
-    fun setStyles(corlaCvrs: CorlaCountyCvrsIF) {
-        this.cardStyleMap = corlaCvrs.cardStyleMap()
+    fun setBeans(countyCards: CountyCardsFromManifest) {
+        this.cardStyleMap = countyCards.corlaCvrs.cardStyleMap()
 
-        val precinctStyles = mutableMapOf<PrecinctCardStyle, PrecinctCardStyle>()
-        corlaCvrs.cvrs().forEach { cvr ->
-            val cleanBallotType = cleanCsvString(cvr.ballotType) // no commas
-            val cvrStyleId = CardStyleId(cleanBallotType, cvr.contests())
-            val cardStyle = cardStyleMap[cvrStyleId]!!
-            val key = PrecinctCardStyle(cardStyle, cvr.precinctPortion ?: "")
-            val precinctStyle = precinctStyles.getOrPut(key) { key }
-            precinctStyle.ncards++
+        val styleList = mutableListOf<EstStyleBean>()
+        countyCards.corlaCvrs.cardStyles().forEach {
+            styleList.add(EstStyleBean(it.toMvrCardStyle()))
         }
-
-        val beanList = mutableListOf<PrecinctStyleBean>()
-        precinctStyles.values.forEach {
-            beanList.add(PrecinctStyleBean(it))
-        }
-        precinctStyleTable.setBeans(beanList)
-
-        val styleList = mutableListOf<SchemaStyleBean>()
-        corlaCvrs.cardStyles().forEach {
-            styleList.add(SchemaStyleBean(it))
+        mvrStyles.forEach {
+            styleList.add(EstStyleBean(it))
         }
         stylesTable.setBeans(styleList)
+
+        val mvrContestCount = mutableMapOf<Int, Int>()
+        mvrStyles.forEach { mvrStyle ->
+            mvrStyle.possibleContests.forEach {
+                val accum = mvrContestCount.getOrDefault(it, 0)
+                mvrContestCount[it] = accum + mvrStyle.ncards
+            }
+        }
+        val countyContests = mutableListOf<ContestTabulationBean>()
+        countyCards.cvrTabs.forEach { (id, tab) ->
+            val info = countyCards.infos[id]!!
+            val contestId = converter!!.convertContestId(tab.contestId)
+            val mvrCards = mvrContestCount[contestId] ?: 0
+            countyContests.add(ContestTabulationBean(contestId, tab, info, mvrCards))
+        }
+        contestTabTable.setBeans(countyContests)
     }
+
+    fun CvrCardStyle.toMvrCardStyle(): EstMvrStyle {
+        val contestIds = this.contestIds.map { converter!!.convertContestId(it) }.sorted().toIntArray()
+        return EstMvrStyle(countyInput!!.countyName, this.cardStyle, -1, contestIds, true, 0).setNcards(this.ncards)
+    }
+
+    ////////////////////////////////////////////////////////////////
+
+    class EstStyleBean(val cvrStyle: EstMvrStyle) {
+        val cardType = cvrStyle.name
+        val id = cvrStyle.id
+        val contestIds = cvrStyle.possibleContests.toList()
+        val mvrCards = cvrStyle.mvrCards
+        val ncards = cvrStyle.ncards
+        val exact = cvrStyle.hasExactContests
+        val mvr = cvrStyle.mvrCards > 0
+
+        companion object {
+            @JvmStatic
+            fun hiddenProperties() = "cvrStyle"
+        }
+    }
+
+    // tabulation from CountyCardsFromManifest
+    class ContestTabulationBean(val contestId: Int, cvrTab: ContestTabulation, info: CorlaContestInfo, val mvrCards: Int) {
+        val contestName = info.name
+        val cvrCards = cvrTab.ncards()
+        val diff = mvrCards - cvrCards
+        val pctDiff = 100.0 * (mvrCards - cvrCards) / cvrCards.toDouble()
+        // val pct = mvrCards / cvrCards.toDouble()
+
+        //val votes = cvrTab.votes
+        //val undervotes = cvrTab.undervotes
+        //val uvPct = cvrTab.undervotes / (cvrTab.ncards().toDouble() * cvrTab.voteForN)
+
+        companion object {
+            val header =
+                " id,                                     name, tabNCards, styleNCards, diffNCards, nvotes, undervotes, uvPct"
+
+            //@JvmStatic
+            //fun hiddenProperties() = "cvrTab info"
+
+            @JvmStatic
+            val beanProperties = listOf(
+                TableBeanProperty("contestId", "contest Id"),
+                TableBeanProperty("contestName", "contest name"),
+                TableBeanProperty("cvrCards", "number of Cvrs with this contest on it"),
+                TableBeanProperty("mvrCards", "estimated Cvrs from Mvr comparisons"),
+                TableBeanProperty("diff", "mvrCards - cvrCards"),
+                TableBeanProperty("pctDiff", "(mvrCards - cvrCards) / cvrCards"),
+                TableBeanProperty("uvPct", "pct undervotes / ncards"),
+            )
+
+        }
+    }
+
+}
 
     /*
     fun showPrecinctStyleInfo() = buildString {
@@ -170,7 +268,7 @@ class CiStyles(
         appendLine("unique styles = ${uniqueStyles.size}")
         appendLine("count rare styles = ${countRareStyles} out of ${uniqueStyles.size} = ${countRareStyleCards} cards ")
     } */
-}
+
 
 /*     fun showPrecinctStyleInfo() = buildString {
         val cardCount = precinctStyleTable.beans.sumOf { it.ncards }
@@ -227,20 +325,6 @@ class CiStyles(
         appendLine("count rare styles = ${countRareStyles} out of ${uniqueStyles.size} = ${countRareStyleCards} cards ")
     } */
 
-data class PrecinctCardStyle(val cardStyle: CvrCardStyle, val precinct: String) {
-    var ncards = 0
-}
 
-class PrecinctStyleBean(precinctStyle: PrecinctCardStyle) {
-    val cardType = precinctStyle.cardStyle.cardStyle
-    val contestIds = precinctStyle.cardStyle.contestIds
-    val ncards = precinctStyle.ncards
-    val precinctPortion = precinctStyle.precinct
-
-    companion object {
-        @JvmStatic
-        fun hiddenProperties() = "unique"
-    }
-}
 
 

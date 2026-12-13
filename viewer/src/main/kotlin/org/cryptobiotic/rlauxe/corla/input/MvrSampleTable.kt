@@ -85,7 +85,7 @@ class MvrSampleTable(
 
     fun setColoradoInput(stateInput: StatewideInput, county: String?) {
         logger.debug { "MvrSampleTable setColoradoInput ${stateInput.name()} $county" }
-        contestMvrComparisons = MvrComparisons(stateInput, stateInput.mergedInfo().mergedContestInfo, keepLines = true)
+        contestMvrComparisons = MvrComparisons(stateInput, stateInput.mergedContestInfo, keepLines = true)
 
         /* if (county != null) {
             this.corlaPrngCounty = CorlaPrngCounty(stateInput, county)
@@ -130,8 +130,7 @@ class MvrSampleTable(
     }
 
     fun setSelectedSample(bean: MvrMergedComparisonBean) {
-        if (bean.mvr.lines != null)
-            comparisonLineTable.setBeans(bean.mvr.lines!!.map { ComparisionLineBean(it, bean.mvr.auditReason) })
+        comparisonLineTable.setBeans(bean.mvr.lines.map { ComparisionLineBean(it, bean.mvr.auditReason) })
     }
 
     override fun setFontSize(size: Float) {

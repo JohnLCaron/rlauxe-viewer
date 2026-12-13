@@ -297,15 +297,3 @@ class CiSchema(
     }
 }
 
-////////////////////////////////////////////////////////////////
-
-class SchemaStyleBean(val cvrStyle: CvrCardStyle) {
-    val cardType = cvrStyle.cardStyle
-    val contestIds = cvrStyle.contestIds
-    val ncards = cvrStyle.ncards
-
-    companion object {
-        @JvmStatic
-        fun hiddenProperties() = "cvrStyle"
-    }
-}

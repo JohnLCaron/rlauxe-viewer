@@ -33,7 +33,7 @@ class CiCounties(
 
     val tables = mutableListOf<BeanTable<out Any>>()
 
-    private val countyTable: BeanTable<CountyTabBean>
+    private val countyTable: BeanTable<CountyBean>
     private val countyContestTable: BeanTable<CountyContestTabBean>
 
     // TextHistoryPane localInfo = new TextHistoryPane();
@@ -42,7 +42,7 @@ class CiCounties(
 
     init {
         countyTable = BeanTable(
-            CountyTabBean::class.java, prefs.node("countyTable") as PreferencesExt, false,
+            CountyBean::class.java, prefs.node("countyTable") as PreferencesExt, false,
             "CorlaCountyData", "CorlaCountyInput", null
         )
         countyTable.addListSelectionListener {
@@ -52,11 +52,11 @@ class CiCounties(
 
         countyTable.addPopupOption(
             "Show Row",
-            countyTable.makeShowAction(infoTA, infoWindow) { bean: CountyTabBean -> showCounty(bean) }
+            countyTable.makeShowAction(infoTA, infoWindow) { bean: CountyBean -> showCounty(bean) }
         )
         countyTable.addPopupOption(
             "Read CountyCvrs",
-            countyTable.makeActionOnCurrentBean { bean: CountyTabBean? ->
+            countyTable.makeActionOnCurrentBean { bean: CountyBean? ->
                 if (bean?.countyInput != null) {
                     setCountyInput(bean.countyInput)
                 } else if (bean != null) {
@@ -65,12 +65,12 @@ class CiCounties(
                 return@makeActionOnCurrentBean ((bean?.countyInput != null))
             }
         )
-        tables.add(countyTable)
         countyTable.addPopupOption(
             "Print Table",
             countyTable.makeShowAction(infoTA, infoWindow)
-            { printTable(countyTable, CountyTabBean.beanProperties,"CountyRedactions") }
+            { printTable(countyTable, CountyBean.beanProperties,"CountyRedactions") }
         )
+        tables.add(countyTable)
 
         // all the contests in this county
         countyContestTable = BeanTable(
@@ -124,16 +124,17 @@ class CiCounties(
         } */
         // logger.debug { redactedCountMap.toString() }
 
-        val countyContests = mutableListOf<CountyTabBean>()
+        // being driven by countyTabsAllContests
+        val countyBeans = mutableListOf<CountyBean>()
         input.countyTabsAllContests().forEach { (county, countyTab) ->
             val corlaCountyInput = input.corlaCountyInput(county)
-            countyContests.add(
-                CountyTabBean(county, countyTab, strataMap[county]!!, corlaCountyInput, inputDataMap[county], redactedCountMap[county]))
+            countyBeans.add(
+                CountyBean(county, countyTab, strataMap[county]!!, corlaCountyInput, inputDataMap[county], redactedCountMap[county]))
         }
-        countyTable.setBeans(countyContests)
+        countyTable.setBeans(countyBeans) // wtf ??
     }
 
-    fun setSelectedCounty(bean: CountyTabBean) {
+    fun setSelectedCounty(bean: CountyBean) {
         countyContestTable.setBeans(emptyList())
 
         val countyContests = mutableListOf<CountyContestTabBean>()
@@ -154,8 +155,8 @@ class CiCounties(
         //prefs.putInt("splitPos2", split2.getDividerLocation())
     }
 
-    fun showCounty(bean: CountyTabBean) = buildString {
-        appendLine(countyTable.tableModel.showBean(bean, CountyTabBean.beanProperties))
+    fun showCounty(bean: CountyBean) = buildString {
+        appendLine(countyTable.tableModel.showBean(bean, CountyBean.beanProperties))
         appendLine(bean.show())
     }
 
@@ -164,8 +165,8 @@ class CiCounties(
     // data class CountyInputData(val county: String, val manifestCount: Int, val ncvrs, val cvrInManifest: Int, val cvrNoManifest:Int,
 //    val manifestNoCvr: Int, val ngroups: Int, val minCards: Int)
 
-    class CountyTabBean(val county: String, val countyTab: Map<String, TabulateCounty>, val strata: Stratum,
-                        val countyInput: CountyInput?, val data: CountyInputData?, val rc: RedactionCount?) {
+    class CountyBean(val county: String, val countyTab: Map<String, TabulateCounty>, val strata: Stratum,
+                     val countyInput: CountyInput?, val data: CountyInputData?, val rc: RedactionCount?) {
         val ncontests = countyTab.size
 
         //     public final val countyMvrs: kotlin.Int /* compiled code */

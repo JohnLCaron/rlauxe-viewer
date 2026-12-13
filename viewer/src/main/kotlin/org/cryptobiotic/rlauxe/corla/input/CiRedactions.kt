@@ -8,9 +8,12 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.corlaCounty.CountyCardsFromManifest
+import org.cryptobiotic.rlauxe.corlacvr.CardStyleId
+import org.cryptobiotic.rlauxe.corlacvr.CvrCardStyle
 import org.cryptobiotic.rlauxe.corlacvr.CvrRow
 import org.cryptobiotic.rlauxe.corlacvr.CvrSchema
 import org.cryptobiotic.rlauxe.corlacvr.RedactedGroup
+import org.cryptobiotic.rlauxe.corlacvr.cleanCsvString
 import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.util.sfn
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
@@ -32,12 +35,13 @@ class CiRedactions(
 
     val tables = mutableListOf<BeanTable<out Any>>()
 
-    private val redactionTable: BeanTable<RedactionBean>
-    private val rowTable: BeanTable<RedactedRowBean>
+    val redactionTable: BeanTable<RedactionBean>
+    val rowTable: BeanTable<RedactedRowBean>
+    val precinctStyleTable: BeanTable<PrecinctStyleBean>
 
     val localInfo = TextHistoryPane()
-    private val split1: JSplitPane
-    // private val split2: JSplitPane
+    val split1: JSplitPane
+    val split2: JSplitPane
 
     init {
         redactionTable = BeanTable(
@@ -62,16 +66,22 @@ class CiRedactions(
         )
         tables.add(rowTable)
 
+        precinctStyleTable = BeanTable(
+            PrecinctStyleBean::class.java, prefs.node("precinctStyleTable") as PreferencesExt, false,
+            "Precinct Styles", "CvrRow", null
+        )
+        tables.add(precinctStyleTable)
+
         setFontSize(fontSize)
 
         // layout of tables
         split1 = JSplitPane(JSplitPane.VERTICAL_SPLIT, false, redactionTable, rowTable)
         split1.setDividerLocation(prefs.getInt("splitPos1", 200))
-        // split2 = JSplitPane(JSplitPane.VERTICAL_SPLIT, false, split1, styleTable)
-        // split2.setDividerLocation(prefs.getInt("splitPos2", 600))
+        split2 = JSplitPane(JSplitPane.VERTICAL_SPLIT, false, split1, precinctStyleTable)
+        split2.setDividerLocation(prefs.getInt("splitPos2", 1200))
 
         setLayout(BorderLayout())
-        add(split1, BorderLayout.CENTER)
+        add(split2, BorderLayout.CENTER)
 
         logger.debug { "CiRedactions init" }
     }
@@ -125,7 +135,22 @@ class CiRedactions(
         }
         rowTable.setBeans(beanList2)
 
-        logger.debug { "CiRedactions setCorlaCvrs groups=${redaction.groups().size} rows=${redaction.redactedRows().size}" }
+        val cardStyleMap = countyCards.corlaCvrs.cardStyleMap()
+        val precinctStyles = mutableMapOf<PrecinctCardStyle, PrecinctCardStyle>()
+        countyCards.corlaCvrs.cvrs().forEach { cvr ->
+            val cleanBallotType = cleanCsvString(cvr.ballotType) // no commas
+            val cvrStyleId = CardStyleId(cleanBallotType, cvr.contests())
+            val cardStyle = cardStyleMap[cvrStyleId]!!
+            val key = PrecinctCardStyle(cardStyle, cvr.precinctPortion ?: "")
+            val precinctStyle = precinctStyles.getOrPut(key) { key }
+            precinctStyle.ncards++
+        }
+
+        val beanList = mutableListOf<PrecinctStyleBean>()
+        precinctStyles.values.forEach {
+            beanList.add(PrecinctStyleBean(it))
+        }
+        precinctStyleTable.setBeans(beanList)
     }
 
     /*
@@ -144,6 +169,7 @@ class CiRedactions(
     override fun saveState() {
         tables.forEach { it.saveState(false) }
         prefs.putInt("splitPos1", split1.getDividerLocation())
+        prefs.putInt("splitPos2", split2.getDividerLocation())
     }
 
     ////////////////////////////////////////////////////////////////
@@ -210,6 +236,22 @@ class CiRedactions(
         companion object {
             @JvmStatic
             fun hiddenProperties() = "row"
+        }
+    }
+
+    data class PrecinctCardStyle(val cardStyle: CvrCardStyle, val precinct: String) {
+        var ncards = 0
+    }
+
+    class PrecinctStyleBean(precinctStyle: PrecinctCardStyle) {
+        val cardType = precinctStyle.cardStyle.cardStyle
+        val contestIds = precinctStyle.cardStyle.contestIds
+        val ncards = precinctStyle.ncards
+        val precinctPortion = precinctStyle.precinct
+
+        companion object {
+            @JvmStatic
+            fun hiddenProperties() = "unique"
         }
     }
 }
