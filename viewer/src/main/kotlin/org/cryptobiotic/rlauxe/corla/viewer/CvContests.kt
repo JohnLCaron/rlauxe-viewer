@@ -58,7 +58,6 @@ class CvContests(
     private var auditRecordLocation: String? = "none"
     private var countyAudit: CountyAuditRecord? = null
     private var config: Config? = null
-    private var lastAuditRound: AuditRound? = null // may not be null
     private var infos: Map<Int, ContestInfo> = emptyMap()
     private var countyAcPools: List<CountyPools> = emptyList()
 
@@ -136,7 +135,6 @@ class CvContests(
             return false
         }
         this.countyAudit = auditRecord
-        this.lastAuditRound = countyAudit!!.rounds.last()
         this.config = countyAudit!!.config
         this.auditRiskLimit = config!!.riskLimit
         CvContestBean.auditRiskLimit = config!!.riskLimit
@@ -153,20 +151,17 @@ class CvContests(
 
     fun loadAuditRecord(): Boolean {
         val auditRecord = this.countyAudit!!
-        this.lastAuditRound = auditRecord.rounds.last()
         this.config = auditRecord.config
         this.auditRiskLimit = config!!.riskLimit
 
-        val contestRoundMap = mutableMapOf<Int, ContestRound>()
-        for (contestRound in lastAuditRound!!.contestRounds) {
-            contestRoundMap.put(contestRound.id, contestRound)
-        }
-        logger.debug { "loadAuditRecord ${contestRoundMap.size} rounds" }
+        // NOTE for each contest, the last round that was used
+        val (contestRounds, nmvr) = auditRecord.contestRounds()
+        logger.debug { "loadAuditRecord ${contestRounds.size} contestRounds" }
 
         val contestList = mutableListOf<CvContestBean>()
         auditRecord.contests
             .forEach { cwa ->
-                val cr = contestRoundMap.get(cwa.id)
+                val cr = contestRounds.get(cwa.id)
                 val bean = CvContestBean(cwa, cr, null, null) { b -> samplingChanged = b }
                 if (!onlyShowInprogressContests || bean.getStatus() == Naming.status(TestH0Status.InProgress))
                 contestList.add(bean)
@@ -329,14 +324,14 @@ class CvContests(
     }
 
     fun saveContests() {
-        if (countyAudit == null || lastAuditRound == null) return
-        val ok = resampleAndSaveResults(countyAudit!!, lastAuditRound!!)
+        if (countyAudit == null) return
+        val ok = resampleAndSaveResults(countyAudit!!, countyAudit!!.rounds.last())
         logger.info { "resampleAndSaveResults = $ok" }
     }
 
     fun resample() {
         try {
-            if (countyAudit == null || lastAuditRound == null) return
+            if (countyAudit == null) return
             logger.debug { "call resample" }
 
             // TODO save this state ??
@@ -392,14 +387,15 @@ class CvContests(
 
         appendLine("Audit record at ${countyAudit!!.topdir}")
         appendLine(config!!.show())
-        if (lastAuditRound != null) {
 
+        val lastAuditRound = countyAudit!!.rounds.last()
+        if (lastAuditRound != null) {
             val statusCount = mutableMapOf< TestH0Status, Int>()
-            lastAuditRound!!.contestRounds.forEach { contestRound ->
+            lastAuditRound.contestRounds.forEach { contestRound ->
                 val count = statusCount.getOrDefault(contestRound.status, 0)
                 statusCount[contestRound.status] = count + 1
             }
-            appendLine("Contest Round ${lastAuditRound!!.roundIdx} status  ${lastAuditRound!!.contestRounds.size} contests")
+            appendLine("Contest Round ${lastAuditRound.roundIdx} status  ${lastAuditRound.contestRounds.size} contests")
             statusCount.toSortedMap().forEach {
                 appendLine("  ${it.value} == ${it.key}")
             }
@@ -418,7 +414,7 @@ class CvContests(
                 }
             }
             appendLine("  total extraBallotsUsed = $totalExtra")
-            appendLine("  total Mvrs = ${lastAuditRound!!.nmvrs}")
+            appendLine("  total Mvrs = ${lastAuditRound.nmvrs}")
 
             appendLine()
             appendLine("total contests = ${countyAudit!!.contests.size}")
@@ -476,28 +472,20 @@ acNu = 614, cvrNu = 597 diff = 17
 
         val showSums = buildString {
             var acNcards = 0
-            var cvrNcards = 0
             var acNvotes = 0
-            var cvrNvotes = 0
             var acNu = 0
-            var cvrNu = 0
             val acSum = ContestTabulation(bean.contestUA.contest.info())
-            val cvrSum = ContestTabulation(bean.contestUA.contest.info())
 
-            appendLine("         county auditcenter   cvrs")
-            appendLine("                ncards nvotes ncards nvotes ")
+            appendLine("         county, ncards, nvotes, undervotes ")
             contestCountyTable.beans.forEach { bean ->
+                appendLine("${trunc(bean.countyName, 15)}, ${nfn(bean.ncards, 6)}, ${nfn(bean.nvotes, 6)}, ${nfn(bean.undervotes, 6)} ")
                 acSum.sum(bean.contestTab)
                 acNcards += bean.ncards
                 acNvotes += bean.nvotes
                 acNu += bean.undervotes
             }
-            appendLine("${trunc("Total", 15)} ${nfn(acNcards, 6)} ${nfn(acNvotes, 6)} ${nfn(cvrNcards, 6)} ${nfn(cvrNvotes, 6)} ")
+            appendLine("${trunc("Total", 15)}, ${nfn(acNcards, 6)}, ${nfn(acNvotes, 6)}, ${nfn(acNu, 6)} ")
             appendLine()
-            appendLine("ac   = $acSum")
-            appendLine("cvrs = $cvrSum")
-            appendLine("acNvotes = $acNvotes, cvrNvotes = $cvrNvotes diff = ${acNvotes - cvrNvotes}")
-            appendLine("acNu = $acNu, cvrNu = $cvrNu diff = ${acNu - cvrNu}")
         }
         append(showSums)
     }
@@ -509,7 +497,7 @@ acNu = 614, cvrNu = 597 diff = 17
 
 
     companion object {
-        private val logger = KotlinLogging.logger("StateContests")
+        private val logger = KotlinLogging.logger("CvContests")
     }
 }
 
@@ -519,7 +507,7 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
     val orgHave = contestRound?.haveSampleSize ?: 0
 
     fun canedit(): Boolean {
-        return true
+        return contestRound != null && contestRound!!.roundIdx == 1
     }
 
     fun isInclude() = contestRound != null && contestRound!!.included
@@ -542,15 +530,15 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
 
     /* fun getMaxRisk(): Double {
         if (contestRound == null) return 1.0
-        val risk = contestRound!!.auditorWantRisk
+        val risk = contestRound.auditorWantRisk
         return if (risk != null) risk else auditRiskLimit
     }
 
     // TODO editable properties have to be primitive
     fun setMaxRisk(risk: Double) {
         if (contestRound == null) return
-        contestRound!!.auditorWantRisk = risk
-        contestRound!!.estMvrs = this.calcEstMvrs(risk) // TODO HEY WTF
+        contestRound.auditorWantRisk = risk
+        contestRound.estMvrs = this.calcEstMvrs(risk) // TODO HEY WTF
         // this.setInclude(true)
         sampleChanged(true)
     } */

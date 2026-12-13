@@ -252,7 +252,6 @@ class CvCountySampling(
             // TODO save this state ??
             wantNmvrs = samplingTable.beans.filter { it.isInclude() }.map { Pair(it.getId(), it.getCountyMvrs())}.toMap()
 
-
             // TODO maxSamples, ntrials ??
             val qdist = sampleCountyCvrs(countyAudit!!, county, wantNmvrs, 10)
             if (qdist == null) return
