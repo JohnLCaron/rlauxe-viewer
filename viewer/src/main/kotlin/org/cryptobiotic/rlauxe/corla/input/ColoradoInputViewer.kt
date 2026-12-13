@@ -78,7 +78,7 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
 
         countyStylesTable = CiStyles((prefs.node("cyStyles") as PreferencesExt),
             infoTA, infoWindow, fontSize)
-        countyCvrTabs.addTab("Styles", countyStylesTable)
+        countyCvrTabs.addTab("MvrStyles", countyStylesTable)
         activePanels.add(countyStylesTable)
 
         /* countyMvrTable = MvrSampleTable((prefs.node("countyMvrTable") as PreferencesExt),
@@ -98,7 +98,7 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
                 // countyCardsTable -> countyCardsTable.setSelectedTab()
                 countyCardsTable -> countyCardsTable.setCountyInput(countyCards())
                 countyRedactionTable -> countyRedactionTable.setCountyInput(countyCards())
-                countyStylesTable -> countyStylesTable.setCountyInput(countyCards())
+                countyStylesTable -> countyStylesTable.setCountyInput(currentStateInput!!, currentCountyInput!!, countyCards())
                 else -> {}
             }
             validate()
@@ -179,6 +179,18 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
     }
 
     fun showInfo() = buildString {
+        if (currentStateInput != null) {
+            val cc = currentStateInput!!
+            appendLine("electionName = ${cc.name()}")
+            appendLine("seed = ${cc.seed}")
+            appendLine("year = ${cc.year}")
+            appendLine("ncontests = ${cc.ncontests()}")
+            appendLine("nuncontested = ${cc.nuncontested()}")
+            appendLine("skipCounties = ${cc.skipCounties()}")
+            appendLine("counties = ${cc.counties()}")
+            appendLine()
+        }
+
         if (currentCountyInput != null) {
             val cc = currentCountyInput!!
             appendLine("electionName = ${cc.electionName}")
