@@ -168,17 +168,9 @@ class CiCounties(
     class CountyBean(val county: String, val countyTab: Map<String, TabulateCounty>, val strata: Stratum,
                      val countyInput: CountyInput?, val data: CountyInputData?, val rc: RedactionCount?) {
         val ncontests = countyTab.size
-
-        //     public final val countyMvrs: kotlin.Int /* compiled code */
-        //
-        //    public final val stateMvrs: kotlin.Int /* compiled code */
-        //
-        //    public final val ballotCardCount: kotlin.Int /* compiled code */
-        //
-        //    public final val nmvrs: kotlin.Int /* compiled code */
-
-        val countyMvrs = strata.countyMvrs  // countyMvrs + stateMvrs
-        val stateMvrs = strata.stateMvrs  // countyMvrs + stateMvrs
+        val countyMvrs = strata.countyMvrs
+        val stateMvrs = strata.stateMvrs
+        val nmvrs = strata.nmvrs  // countyMvrs + stateMvrs
         val population = strata.population ?: 0
         val hasCvrs = (countyInput != null) && countyInput.hasCvrs()
 
@@ -236,7 +228,6 @@ class CiCounties(
                 TableBeanProperty("uniqueTypes", "if the ballot style has a single contest set (style)"),
                 TableBeanProperty("cardStyleMin", "minimum ncards on ballotType/style"),
                 TableBeanProperty("precinctStyleMin", "minimum ncards on precinct/style"),
-
                 )
         }
     }

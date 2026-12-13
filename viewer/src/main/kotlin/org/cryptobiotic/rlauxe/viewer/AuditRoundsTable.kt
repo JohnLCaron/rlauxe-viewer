@@ -49,7 +49,7 @@ class AuditRoundsTable(
     private val split4: JSplitPane
 
     // private var auditRecordLocation = "none";
-    private var auditRecord: AuditRecordIF? = null
+    private var auditRecord: AuditRecord? = null
     var isComposite: Boolean = false
     private var config: Config? = null
     private var auditRiskLimit = 0.0
@@ -256,13 +256,18 @@ class AuditRoundsTable(
         auditResultTable.setBeans(null)
         estRoundTable.setBeans(null)
 
+        if (auditRecord !is AuditRecord) {
+            JOptionPane.showMessageDialog(null, "Cant resample on Composite Record")
+            return false
+        }
+
         this.auditRecord = auditRecord
-        this.isComposite = (this.auditRecord is CompositeAuditRecord)
         this.samplingChanged = false
         logger.debug { "AuditRoundsTable setAuditRecord ${auditRecord.topdir}" }
 
         this.config = auditRecord.config
         this.auditRiskLimit = config!!.riskLimit
+        ContestRoundBean.defaultRisk = config!!.riskLimit
         val beanList = mutableListOf<AuditRoundBean>()
 
         var prevTotal = 0
@@ -306,7 +311,7 @@ class AuditRoundsTable(
 
         val beanList = mutableListOf<ContestRoundBean>()
         for (c in auditBean.auditRound.contestRounds) {
-            val bean = ContestRoundBean(c, auditBean.round) {  samplingChanged = it }
+            val bean = ContestRoundBean(c, this.auditRecord!!) {  samplingChanged = it }
             beanList.add(bean)
         }
         contestRoundTable.setBeans(beanList)
@@ -397,10 +402,6 @@ class AuditRoundsTable(
                 JOptionPane.showMessageDialog(null, "There is no audit round to resample")
                 return
             }
-            if (isComposite) {
-                JOptionPane.showMessageDialog(null, "Cant resample on Composite Record")
-                return
-            }
 
             val cuas = mutableListOf<ContestWithAssertions>()
             for (cr in this.lastAuditRound!!.contestRounds) {
@@ -424,19 +425,15 @@ class AuditRoundsTable(
 
     fun runRound() {
         try {
-            if (isComposite) {
-                JOptionPane.showMessageDialog(null, "Cant run Audit Round on Composite Record")
-            } else {
-                logger.debug { "begin runRound" }
-                if (samplingChanged && lastAuditRound != null)
-                    resampleAndSaveResults( (auditRecord as AuditRecord), lastAuditRound as AuditRound )
+            logger.debug { "begin runRound" }
+            if (samplingChanged && lastAuditRound != null)
+                resampleAndSaveResults( (auditRecord as AuditRecord), lastAuditRound as AuditRound )
 
-                runRound(auditRecord!!.topdir, null, null)
-                logger.debug { "return from runRound" }
+            runRound(auditRecord!!.topdir, null, null)
+            logger.debug { "return from runRound" }
 
-                setAuditRecordLocation(auditRecord!!.topdir) // reread in
-                refreshAll()
-            }
+            setAuditRecordLocation(auditRecord!!.topdir) // reread in
+            refreshAll()
         } catch (e: Exception) {
             JOptionPane.showMessageDialog(null, e.message)
             logger.error(e) {"runAuditRound failed"}
@@ -560,14 +557,12 @@ class AuditRoundBean(val auditRound: AuditRoundIF, val prevTotal: Int, val setCh
     }
 }
 
-class ContestRoundBean(val contestRound: ContestRound, val auditRound: Int, val setChange: (Boolean) -> Unit) {
+class ContestRoundBean(val contestRound: ContestRound, val auditRecord: AuditRecord, val setChange: (Boolean) -> Unit) {
     val contestUA = contestRound.contestUA
     val initialStatus = contestRound.status
 
     fun canedit() = true // should be true only if last round
-
     fun isInclude() = contestRound.included
-
     fun setInclude(include: Boolean) {
         val oldState = contestRound.included
         if (oldState != include) {
@@ -577,7 +572,6 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRound: Int, val 
     }
 
     fun isDone() = contestRound.done
-
     fun setDone(done: Boolean) {
         val oldState = contestRound.done
         if (oldState != done) {
@@ -599,37 +593,29 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRound: Int, val 
             }
         }
 
-    val name: String
-        get() = contestUA.name
-    val id: Int
-        get() = contestUA.id
-    val estMvrs: Int
-        get() = contestRound.estMvrs
-    val estPct: Double
-        get() = contestRound.estMvrs / (contestRound.contestUA.Nc.toDouble())
+    ///////////////////////////////////////////////////////////////////
+
+    val name = contestUA.name
+    val id = contestUA.id
+    val margin = contestUA.minMargin()
+    val phantoms = contestUA.Nphantoms
+    val type = contestUA.choiceFunction.toString()
+
+    val round = contestRound.roundIdx
+    val status = Naming.status(contestRound.status)
+    val risk = auditRecord.contestMeasuredRisk(contestUA) // TODO
+    val mvrsUsed = contestRound.maxSamplesUsed()
+
+    val estMvrs = contestRound.estMvrs
+    val estPct = contestRound.estMvrs / (contestRound.contestUA.Nc.toDouble())
     val estNewMvrs = contestRound.estNewMvrs
+
     val haveMvrs = contestRound.haveSampleSize
     val haveNewMvrs = contestRound.haveNewSampleSize
-    val margin = contestUA.minMargin()
-    val maxIndex = contestRound.maxSampleAllowed
-    val mvrsExtra: Int
-        get() = this.haveMvrs - this.estMvrs
-    val mvrsUsed = contestRound.maxSamplesUsed()
-    val nc: Int
-        get() = contestUA.Nc
-    //val oneshotEst: Int?
-    //    get() = oneshotMvrs!!.get(contestRound.id)
-    val phantoms: Int
-        get() = contestUA.Nphantoms
-    val risk: Double
-        get() = contestRound.measuredRisk()
-    val round: Int
-        get() = contestRound.roundIdx
-    val status: String?
-        get() = Naming.status(contestRound.status)
-    val type: String?
-        get() = contestUA.choiceFunction.toString()
+    val mvrsExtra = this.haveMvrs - this.estMvrs
 
+    val maxIndex = contestRound.maxSampleAllowed
+    val breakAt = contestRound.breakAt
 
     val estRisk: Double
         get() {
@@ -646,17 +632,14 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRound: Int, val 
         return if (risk != null) risk else defaultRisk
     }
 
-    fun statewide(): Boolean {
+    /* fun statewide(): Boolean {
         val CORLAcounties = contestUA.contest.info().metadata.get("CanonicalCounties")
         if (CORLAcounties == null) return false
         val toks: Array<String?> = CORLAcounties.split(",".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
         return (toks.size > 60)
-    }
+    } */
 
-    fun getTarget(): String {
-        return if (targeted()) "YES" else ""
-    }
-
+    fun getTarget() = if (targeted()) "YES" else ""
     fun targeted(): Boolean {
         val reason = contestUA.contest.info().metadata.get("CORLAauditReason")
         if (reason == null) return false
@@ -691,14 +674,14 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRound: Int, val 
 
 
     companion object {
-        val defaultRisk = .05
+        var defaultRisk = .05
         // editable properties
         @JvmStatic
         fun editableProperties(): String {
             return "include done mvrLimit"
         }
         @JvmStatic
-        fun hiddenProperties() = "contestRound auditRound contestUA initialStatus setChange"
+        fun hiddenProperties() = "contestRound auditRecord contestUA initialStatus setChange"
     }
 }
 
