@@ -196,7 +196,7 @@ class CvCounties(
 
     fun addTotal(countyList: MutableList<CountyBean>): Int {
         var population = 0
-        var nmvrs = 0
+        //var nmvrs = 0
         var countyMvrs = 0
         var stateMvrs = 0
         var rlauxeNmvrs = 0
@@ -210,7 +210,7 @@ class CvCounties(
             if (bean.name != "=Total") {
                 // println(bean)
                 population += bean.population
-                nmvrs += bean.nmvrs
+                //nmvrs += bean.nmvrs
                 stateMvrs += bean.stateMvrs
                 countyMvrs += bean.countyMvrs
                 rlauxeNmvrs += bean.rlauxeNmvrs
@@ -221,7 +221,7 @@ class CvCounties(
             }
         }
 
-        val countyTotal = CountyBean( Stratum("=Total", nmvrs, population, countyMvrs=countyMvrs), auditRiskLimit)
+        val countyTotal = CountyBean( Stratum("=Total", population=population, countyMvrs=countyMvrs, stateMvrs = stateMvrs), auditRiskLimit)
         countyTotal.rlauxeNmvrs = rlauxeNmvrs
         countyTotal.totalDiff = totalDiff
         countyTotal.ncontests = totalContests

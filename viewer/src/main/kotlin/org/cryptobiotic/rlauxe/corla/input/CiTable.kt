@@ -213,8 +213,8 @@ class ColoradoInputTable(
         val voteForN = mcontest.voteForN  // winners_allowed
 
         // mvr file
-        val countyMvrs = mcontest.strata!!.countyMvrs
-        val statewideMvrs = mcontest.strata!!.stateMvrs
+        val countyMvrs = mcontest.stratum!!.countyMvrs
+        val statewideMvrs = mcontest.stratum!!.stateMvrs
         val extraMvrs =  countyMvrs + statewideMvrs - mcontest.corlaEstSamples
 
         fun getRecount(): Double {
@@ -243,8 +243,8 @@ class ColoradoInputTable(
             var pe = mcontest.errors
             if (pe.isEmpty()) pe = listOf(0,0,0,0)
             return pValueApproximation(
-                    n = mcontest.strata!!.nmvrs, // n = auditedBallots the number of ballots audited for this strata
-                    dilutedMargin = margin, // probably minimum margin of the contest's assertions,
+                    n = mcontest.stratum!!.nmvrs, // n = auditedBallots the number of ballots audited for this strata
+                    dilutedMargin = margin, // minimum margin of the contest's assertions,
                     gamma = 1.03905,  // “inflator” γ > 1; same purpose as MaxRisk I think. Corla uses 1.03905.
                     pe[0], pe[1], pe[2], pe[3],
                 )
@@ -252,7 +252,7 @@ class ColoradoInputTable(
 
         fun getExtraRisk(): Double {
             val noerrs =  pValueApproximation(
-                n = mcontest.strata!!.nmvrs, // n = auditedBallots the number of ballots audited for this strata
+                n = mcontest.stratum!!.nmvrs, // n = auditedBallots the number of ballots audited for this strata
                 dilutedMargin = margin, // probably minimum margin of the contest's assertions,
                 gamma = 1.03905,  // “inflator” γ > 1; same purpose as MaxRisk I think. Corla uses 1.03905.
                 0, 0, 0, 0,

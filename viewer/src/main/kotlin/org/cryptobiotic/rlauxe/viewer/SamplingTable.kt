@@ -198,15 +198,17 @@ class SamplingTable(
         contestTable.setBeans(contestList)
 
         //// countyTable
-        var countUniformMvrs = 0
-        var statewide: CountyBeanOld? = null
+        var stateMvrs = 0
+        var countyMvrs = 0
 
         val countyList = mutableListOf<CountyBeanOld>()
         val _countyMap = mutableMapOf<String, CountyBeanOld>()
         for (countyData in countyAudit!!.strata) {
             val bean = CountyBeanOld(countyData)
-            if (bean.name == "Statewide") statewide = bean
-            else countUniformMvrs += bean.corlaSampling // statewide now included in counties, so dont count twice
+            if (bean.name != "Statewide") {
+                stateMvrs += bean.stateSamples
+                countyMvrs += bean.countySamples
+            }
 
             countyList.add(bean)
             _countyMap.put(bean.name, bean)
@@ -214,7 +216,7 @@ class SamplingTable(
         countyMap = _countyMap
 
         val totalPopulation = countyAudit!!.strata.filter { it.strataName != "Statewide"}.sumOf { it.population }
-        val countyTotal = CountyBeanOld( Stratum("=Total", countUniformMvrs, totalPopulation, countUniformMvrs))
+        val countyTotal = CountyBeanOld( Stratum("=Total", population=totalPopulation, countyMvrs=countyMvrs, stateMvrs=stateMvrs))
         countyList.add(countyTotal)
 
         // sort counties by nmvrs
@@ -246,7 +248,6 @@ class SamplingTable(
                     beanList.add(bean)
                     bean.countyPopulation = countyBean.population
                     bean.rlauxeNmvrs = countyBean.rlauxeSampling
-                    bean.corlaNmvrs = countyBean.corlaSampling
 
                     bean.contestUA = contestMap[countyContest.id]
                     bean.contestRound = contestRound
@@ -358,7 +359,7 @@ class SamplingTable(
     fun reportRisks() = buildString {
         countMvrsByCounty()
         appendLine("rlauxe nmvrs = ${totalBean!!.rlauxeSampling}")
-        appendLine(" corla nmvrs = ${totalBean!!.corlaSampling}")
+        appendLine(" corla nmvrs = ${totalBean!!.totalSamples}")
 
         var countU = IntArray(5)
         var countS = IntArray(5)
@@ -539,21 +540,18 @@ class SamplingTable(
 
 ////////////////////////////////////////////////////////////////
 class CountyBeanOld(countyData: Stratum) {
-    val name: String
-    val population: Int
-    val corlaSampling: Int
+    val name: String = countyData.strataName
+    val population: Int = countyData.population
+    val countySamples = countyData.countyMvrs
+    val stateSamples = countyData.stateMvrs
+    val totalSamples = countyData.nmvrs
     var rlauxeSampling: Int = 0
 
-    init {
-        this.name = countyData.strataName
-        this.population = countyData.population
-        this.corlaSampling = countyData.nmvrs
-    }
 
-    fun getCorlaSamplePct() = 100 * corlaSampling / population.toDouble()
+    fun getCorlaSamplePct() = 100 * totalSamples / population.toDouble()
     fun getRlauxeSamplePct() = 100 * rlauxeSampling / population.toDouble()
 
-    fun getDiff() = corlaSampling - rlauxeSampling
+    fun getDiff() = totalSamples - rlauxeSampling
 }
 
 // data class CountyContestData(val countyName: String, val contestName: String, val id: Int, val voteDiff: Int, val votes: Map<Int, Int>)

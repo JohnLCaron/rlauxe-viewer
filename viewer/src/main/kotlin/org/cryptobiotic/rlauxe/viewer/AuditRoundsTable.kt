@@ -617,7 +617,7 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRecord: AuditRec
     val maxIndex = contestRound.maxSampleAllowed
     val breakAt = contestRound.breakAt
 
-    val estRisk: Double
+    val calcRisk: Double
         get() {
             val minAssertion = contestUA.minClcaAssertion()
             if (minAssertion == null) return 1.0

@@ -151,7 +151,7 @@ class CvCountySampling(
             if (contestRound != null) {
                 val counties = contestCounties[contestRound.id] ?: emptyList()
                 if (counties.find { it.countyName == county } != null) {
-                    val bean = CvContestBean(contestRound.contestUA, contestRound, counties, county) { b ->
+                    val bean = CvContestBean(this.countyAudit!!, contestRound.contestUA, contestRound, counties, county) { b ->
                         samplingChanged = b
                     }
                     beanList.add(bean)
@@ -269,7 +269,7 @@ class CvCountySampling(
             var nCountContests = 0
             samplingTable.beans.filter { it.getNCounties() == county }.forEach {
                 nCountContests++
-                contestRisk[it.getId()] = Pair(it.getCorlaRisk(), it.getEstRisk())
+                contestRisk[it.getId()] = Pair(it.getCorlaRisk(), it.getCalcRisk())
             }
             val countySample = CountySample(county, this.meanNmvrs!!, nCountContests, contestRisk)
             setCountySample(countySample)
@@ -680,7 +680,7 @@ fun reportRisks(who: String, wantNmvrs: Map<Int, Int>, dist: List<Int>, beans: L
         countBeans++
         val maxRisk = CvCountySamplingBean.auditRiskLimit
 
-        val risk = bean.getEstRisk()
+        val risk = bean.getCalcRisk()
         risks.add(risk)
         if (bean.isInclude()) countS[0]++  // TODO naive
         if (risk <= .05) countS[1]++
