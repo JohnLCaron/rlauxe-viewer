@@ -295,7 +295,7 @@ class CorlaContestsTable(
 
             if (countyTotal != null) {
                 appendLine()
-                appendLine("mvrs for corla sampling = ${countyTotal!!.corlaSampling}")
+                appendLine("mvrs for corla sampling = ${countyTotal!!.totalSamples}")
                 appendLine("mvrs for rlauxe sampling = ${countyTotal!!.rlauxeSampling}")
             }
         }

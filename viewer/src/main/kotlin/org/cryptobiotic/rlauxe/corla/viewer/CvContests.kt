@@ -1,7 +1,6 @@
 package org.cryptobiotic.rlauxe.corla.viewer
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.audit.AuditRound
 import org.cryptobiotic.rlauxe.audit.Config
 import org.cryptobiotic.rlauxe.audit.ContestRound
 import org.cryptobiotic.rlauxe.audit.CountyPools
@@ -14,9 +13,11 @@ import org.cryptobiotic.rlauxe.betting.TestH0Status
 import org.cryptobiotic.rlauxe.betting.estRiskStandardBet
 import org.cryptobiotic.rlauxe.betting.estSampleSizeStandardBet
 import org.cryptobiotic.rlauxe.bridge.Naming
+import org.cryptobiotic.rlauxe.co.corla.pValueApproximation
 import org.cryptobiotic.rlauxe.core.*
 import org.cryptobiotic.rlauxe.corlaCounty.sampleStateCvrs
 import org.cryptobiotic.rlauxe.estimate.Vunder
+import org.cryptobiotic.rlauxe.persist.AuditRecord
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CountyAuditRecord
 import org.cryptobiotic.rlauxe.persist.CountyContestData
@@ -162,7 +163,7 @@ class CvContests(
         auditRecord.contests
             .forEach { cwa ->
                 val cr = contestRounds.get(cwa.id)
-                val bean = CvContestBean(cwa, cr, null, null) { b -> samplingChanged = b }
+                val bean = CvContestBean(auditRecord, cwa, cr, null, null) { b -> samplingChanged = b }
                 if (!onlyShowInprogressContests || bean.getStatus() == Naming.status(TestH0Status.InProgress))
                 contestList.add(bean)
             }
@@ -502,9 +503,10 @@ acNu = 614, cvrNu = 597 diff = 17
 }
 
 // TODO use bean in Counties as CountySampling
-class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: ContestRound?, val counties: List<CountyContestData>?, val county: String?, val sampleChanged: (Boolean) -> Any) {
+class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertions, var contestRound: ContestRound?, val counties: List<CountyContestData>?, val county: String?, val sampleChanged: (Boolean) -> Any) {
     var mvrLimit: Int = -1
     val orgHave = contestRound?.haveSampleSize ?: 0
+    val risk = auditRecord.contestMeasuredRisk(contestUA) ?: 0.0
 
     fun canedit(): Boolean {
         return contestRound != null && contestRound!!.roundIdx == 1
@@ -546,7 +548,7 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
     fun getName() = contestUA.name
     fun getId() = contestUA.id
 
-    fun getEstRisk(): Double {
+    fun getCalcRisk(): Double {
         val minAssertion = contestUA.minClcaAssertion()
         if (minAssertion == null) return 0.0
         val noerror = minAssertion.noerror
@@ -558,6 +560,25 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
     fun getCalcMvrs(): Int {
         return calcEstMvrs(auditRiskLimit)
     }
+
+    // same as corlaSampling plot
+    fun getCorlaRisk(): Double {
+        val contest = contestUA.contest
+        val haveMvrss: String = contest.info().metadata.get("StrataNmvrs") ?: return 1.0
+        val minAssertion: Assertion = contestUA.minAssertion() ?: return 1.0
+        return estRiskStandardBet(getCorlaVoteMargin(), getCorlaPop(), minAssertion.upper, haveMvrss.toInt())
+    }
+
+    /* fun getCorlaRisk(): Double {
+        var pe = mcontest.errors
+        if (pe.isEmpty()) pe = listOf(0,0,0,0)
+        return pValueApproximation(
+            n = mcontest.stratum!!.nmvrs, // n = auditedBallots the number of ballots audited for this strata
+            dilutedMargin = margin, // minimum margin of the contest's assertions,
+            gamma = 1.03905,  // “inflator” γ > 1; same purpose as MaxRisk I think. Corla uses 1.03905.
+            pe[0], pe[1], pe[2], pe[3],
+        )
+    } */
 
     fun getEstMvrs(): Int {
         return contestRound?.estMvrs ?: -1
@@ -598,7 +619,7 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
         return CORLAsample.toInt()
     }
 
-    fun getStrataNmvrs(): Int {
+    fun getCorlaMvrs(): Int {
         val haveMvrss = contestUA.contest.info().metadata.get("StrataNmvrs") ?: return -1
         return haveMvrss.toInt()
     }
@@ -612,14 +633,6 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
 
     fun getDiffVoteMargin(): Int {
         return getVoteMargin() - getCorlaVoteMargin()
-    }
-
-    // same as corlaSampling plot
-    fun getCorlaRisk(): Double {
-        val contest = contestUA.contest
-        val haveMvrss: String = contest.info().metadata.get("StrataNmvrs") ?: return 1.0
-        val minAssertion: Assertion = contestUA.minAssertion() ?: return 1.0
-        return estRiskStandardBet(getCorlaVoteMargin(), getCorlaStrata(), minAssertion.upper, haveMvrss.toInt())
     }
 
     fun getCountyMvrs(): Int {
@@ -694,7 +707,7 @@ class CvContestBean(var contestUA: ContestWithAssertions, var contestRound: Cont
 
      */
 
-    fun getCorlaStrata(): Int {
+    fun getCorlaPop(): Int {
         val haveMvrss = contestUA.contest.info().metadata.get("CORLAstrataNcards") ?: return -1
         return haveMvrss.toInt()
     }

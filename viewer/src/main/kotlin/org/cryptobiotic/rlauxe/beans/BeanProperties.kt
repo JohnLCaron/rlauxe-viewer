@@ -36,18 +36,18 @@ object BeanProperties {
         // contests.add(TableBeanProperty("ncast", "number of cards cast"))
         contests.add(TableBeanProperty("noerror", "assort value when mvr agrees with the cvr"))
         contests.add(TableBeanProperty("npop", "population size (for diluted margin)"))
-        contests.add(TableBeanProperty("nvotes", "tabulated nvotes from auditcenter or cvrs"))
+        contests.add(TableBeanProperty("nvotes", "total nvotes from CVRs"))
         contests.add(TableBeanProperty("payoff", "payoff factor for each mvr that agrees with the cvr"))
         contests.add(TableBeanProperty("population", "Nc (hasStyle) or Npop (noStyle)"))
-        contests.add(TableBeanProperty("phantoms", "number of phantom cards"))
+        contests.add(TableBeanProperty("phantoms", "number of phantom cards = Nc-Ncast"))
         contests.add(TableBeanProperty("recountMargin", "(winner-loser)/winner (smallest assertion)"))
-        contests.add(TableBeanProperty("risk", "measured risk"))
+        contests.add(TableBeanProperty("risk", "measured attained risk"))
         contests.add(TableBeanProperty("source", "auditcenter or cvrs"))
         contests.add(TableBeanProperty("status", "status of contest"))
         contests.add(TableBeanProperty("target", "is a Corla targeted contest"))
         contests.add(TableBeanProperty("type", "contest type"))
-        contests.add(TableBeanProperty("undervotes", "reported undervote count"))
-        contests.add(TableBeanProperty("uvPct", "percent undervote count"))
+        contests.add(TableBeanProperty("undervotes", "total undervotes"))
+        contests.add(TableBeanProperty("uvPct", "percent undervotes"))
         contests.add(TableBeanProperty("voteMargin", "(winner-loser) votes (smallest assertion)"))
         contests.add(TableBeanProperty("votes", "reported vote count"))
         contests.add(TableBeanProperty("winners", "list of winning candidates"))
@@ -70,7 +70,7 @@ object BeanProperties {
         contests.add(TableBeanProperty("estMvrs", "estimated number of mvrs needed (contestRound.estMvrs) "))
         contests.add(TableBeanProperty("estNewMvrs", "estimated new samples needed (contestRound.estNewMvrs)"))
         contests.add(TableBeanProperty("estPct", "estMvrs / contest Nc"))
-        contests.add(TableBeanProperty("estRisk", "estimated risk: estRiskStandardBet for min assertion"))
+        contests.add(TableBeanProperty("calcRisk", "calculated attained risk"))
         contests.add(TableBeanProperty("haveMvrs", "number of mvrs that were sampled for this contest (contestRound.haveSampleSize)"))
         contests.add(TableBeanProperty("haveNewMvrs", "new contest cards in sample (contestRound.haveNewSampleSize)"))
         contests.add(TableBeanProperty("maxIndex", "max sample index for this contest"))
@@ -78,9 +78,9 @@ object BeanProperties {
         contests.add(TableBeanProperty("round", "index of audit round"))
 
         // Corla
-        contests.add(TableBeanProperty("strataNmvrs", "single county: count mvrs in county (from comparison file), else min rate algorithm"))
-        contests.add(TableBeanProperty("corlaRisk", "estimated Corla uniform risk"))
-        contests.add(TableBeanProperty("corlaStrata", "Corla strata size (from contestRoundFile ballot_card_count)"))
+        contests.add(TableBeanProperty("corlaMvrs", "single county: count mvrs in county (from comparison file), else min rate algorithm"))
+        contests.add(TableBeanProperty("corlaRisk", "calculated Corla attained risk"))
+        contests.add(TableBeanProperty("corlaPop", "Corla population (from contestRoundFile ballot_card_count)"))
         contests.add(TableBeanProperty("corlaVoteDiff", "TODO"))
         contests.add(TableBeanProperty("corlaVoteMargin", "Corla margin in votes (from contestRoundFile min_margin)"))
         contests.add(TableBeanProperty("cvrNvotes", "number of votes from cvrs"))
@@ -91,7 +91,7 @@ object BeanProperties {
         contests.add(
             TableBeanProperty(
                 "corlaEstMvrs",
-                "Corla estimated nmvrs, targeted only (from contestRoundFile estimated_samples_to_audit)"
+                "Corla estimated nmvrs from contest.csv estimated_samples_to_audit)"
             )
         )
 

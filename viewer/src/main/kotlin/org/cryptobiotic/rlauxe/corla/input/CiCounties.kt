@@ -205,13 +205,15 @@ class CiCounties(
             @JvmStatic
             val beanProperties = listOf(
                 TableBeanProperty("county", "county name"),
-                TableBeanProperty("ncontests", "number of contests from CountyTabAllContests"),
-                TableBeanProperty("stateMvrs", "state MVRs from thia county"),
-                TableBeanProperty("total", "county total cards from round.ballotCardCount"),
                 TableBeanProperty("hasCvrs", "has county CVRs"),
-                TableBeanProperty("phantoms", "population - manifestCount"),
-
+                TableBeanProperty("countyMvrs", "county MVRs from this county"),
                 TableBeanProperty("manifest", "number of entries in the manifest"),
+                TableBeanProperty("ncontests", "number of contests from CountyTabAllContests"),
+                TableBeanProperty("nmvrs", "total mvrs in this county"),
+                TableBeanProperty("population", "county total cards from round.ballotCardCount"),
+                TableBeanProperty("phantoms", "population - manifestCount"),
+                TableBeanProperty("stateMvrs", "state MVRs from this county"),
+
                 TableBeanProperty("cvrUnredacted", "count of unredacted Cvrs"),
                 TableBeanProperty("cvrRedacted", "count of redacted Cvrs in existing file"),
                 TableBeanProperty("cvrInManifest", "count of Cvrs that match entries in the Manifest"),
