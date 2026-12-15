@@ -15,8 +15,10 @@ import ucar.util.prefs.PreferencesExt
 import java.awt.BorderLayout
 import java.io.BufferedReader
 import java.io.File
+import java.nio.file.Files
 import javax.swing.JPanel
 import javax.swing.JSplitPane
+import kotlin.io.path.Path
 
 class LogsTable(
     val prefs: PreferencesExt,
@@ -78,6 +80,10 @@ class LogsTable(
         logsTable.setBeans(null)
 
         val logsFile = Publisher(topdir).logsFile()
+        if (!Files.exists(Path(logsFile))) {
+            logger.info{"$logsFile does not exist"}
+            return false
+        }
 
         val logsBeans = mutableListOf<LogBean>()
         try {
