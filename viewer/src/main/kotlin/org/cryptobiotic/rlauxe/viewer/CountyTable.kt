@@ -307,7 +307,7 @@ class CountyTable(
         init {
             contestId = contestTab.contestId
             contestName = info.name
-            vunderTab = contestTab.votesAndUndervotes(countyPoolId, contestTab.ncards(), true)
+            vunderTab = contestTab.votesAndUndervotes(Pair(countyBean.countyName, countyBean.countyPoolId), contestTab.ncards(), true)
         }
 
         val undervotes = vunderTab.undervotes  // vunder properly calculates when voteForN > 1

@@ -602,7 +602,7 @@ class CorlaContestsTable(
         init {
             countyName = pool.countyName
             contestId = contestTab.contestId
-            vunderTab = contestTab.votesAndUndervotes(pool.countyPoolId, contestTab.ncards(), true)
+            vunderTab = contestTab.votesAndUndervotes(Pair(pool.countyName, pool.countyPoolId), contestTab.ncards(), true)
         }
 
         val undervotes = vunderTab.undervotes  // vunder properly calculates when voteForN > 1

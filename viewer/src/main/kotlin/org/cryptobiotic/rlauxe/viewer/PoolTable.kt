@@ -159,9 +159,9 @@ class PoolTable(
 
     /**/////////////////////////////////////////////////////////////// */
     class PoolBean (val pool: CardPool) {
-        val county = pool.county()
+        val county = pool.county
         val name = pool.name()
-        val id = pool.id()
+        val id = pool.poolId
         val singleStyle = pool.hasExactContests()
         val ncards = pool.ncards()
         val ncontests = pool.possibleContests().size
@@ -183,7 +183,7 @@ class PoolTable(
     }
 
     class ContestTabBean(val pool: CardPool, val contestTab: ContestTabulationIF, val info: ContestInfo) {
-        val vunder = contestTab.votesAndUndervotes(pool.poolId, pool.ncards(), pool.hasExactContests())
+        val vunder = contestTab.votesAndUndervotes(pool.id(), pool.ncards(), pool.hasExactContests())
 
         val contestId = info.id
         val contestName = info.name
