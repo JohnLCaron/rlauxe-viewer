@@ -413,7 +413,7 @@ class BelgiumContestTable(
 
     fun writeAssertionFile(bean: ContestBean): String = buildString {
         if (allSeats == null || lastAuditRound == null || sampleLimits == null) { return "" }
-        val filename = "$auditRecordLocation/assertions.v5.json"
+        val filename = "$auditRecordLocation/assertions.v10.json"
 
         val org = writeRelaxedAssertionProofs(
             filename,

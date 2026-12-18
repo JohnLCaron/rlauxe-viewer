@@ -132,7 +132,6 @@ class StyleTable(
     }
 
     class StyleBean(val style: StyleIF) {
-        val county = style.id().first
         val styleName = style.name()
         val id = style.id()
         val ncards= style.ncards()
