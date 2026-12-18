@@ -141,7 +141,10 @@ class AuditRoundsTable(
         assertionTable.addPopupOption(
             "Show Assort values for pool", assertionTable.makeShowAction(
                 infoTA, infoWindow
-            ) { bean: AssertionRoundBean? -> (bean as AssertionRoundBean).showPoolAssortValues() })
+            ) { bean: AssertionRoundBean? ->
+                "which pool was that?"
+                // (bean as AssertionRoundBean).showPoolAssortValues()
+            })
 
         estRoundTable = BeanTable<EstimationRoundBean>(
             EstimationRoundBean::class.java, (prefs.node("estRoundTable") as PreferencesExt?)!!, false,
@@ -505,8 +508,7 @@ class AuditRoundBean(val auditRound: AuditRoundIF, val prevTotal: Int, val setCh
 
     fun canedit() = true
 
-    val totalMvrs: Int
-        get() = prevTotal + auditRound.newmvrs
+    val totalMvrs = prevTotal + auditRound.newmvrs
 
     val newMvrs: Int
         get() = auditRound.newmvrs
@@ -756,11 +758,11 @@ class AssertionRoundBean(val assertionRound: AssertionRound, val contestRound: C
             }
         }
 
-    fun showPoolAssortValues(): String {
+    /* fun showPoolAssortValues(): String {
         if (this.oaAssorter != null) {
             return this.oaAssorter.assortValuesForPool(3526) // TODO
         } else return "not a OneAudit assertion"
-    }
+    } */
 
     companion object {
         @JvmStatic

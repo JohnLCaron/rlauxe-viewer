@@ -389,45 +389,46 @@ class CvContests(
         appendLine("Audit record at ${countyAudit!!.topdir}")
         appendLine(config!!.show())
 
-        val lastAuditRound = countyAudit!!.rounds.last()
-        if (lastAuditRound != null) {
+        val lastRound = countyAudit!!.rounds.last()
+        var contestSuccess = 0
+        countyAudit!!.rounds.forEach { round ->
             val statusCount = mutableMapOf< TestH0Status, Int>()
-            lastAuditRound.contestRounds.forEach { contestRound ->
+            round.contestRounds.forEach { contestRound ->
                 val count = statusCount.getOrDefault(contestRound.status, 0)
                 statusCount[contestRound.status] = count + 1
             }
-            appendLine("Contest Round ${lastAuditRound.roundIdx} status  ${lastAuditRound.contestRounds.size} contests")
+            contestSuccess += statusCount[TestH0Status.StatRejectNull] ?: 0
+            appendLine("Contest Round ${round.roundIdx} audited  ${round.contestRounds.size} contests")
             statusCount.toSortedMap().forEach {
-                appendLine("  ${it.value} == ${it.key}")
+                appendLine("  ${nfn(it.value, 4)} == ${Naming.status(it.key)}")
             }
             appendLine()
 
-            appendLine("AuditRounds")
-            var totalExtra = 0
-            for (round in countyAudit!!.rounds) {
-                if (round.auditWasDone) {
-                    val roundIdx = round.roundIdx
-                    val nmvrs = round.samplePrns.size
-                    appendLine("  number of Mvrs in round $roundIdx = $nmvrs")
-                    val extra = round.mvrsUnused
-                    appendLine("  extraBallotsUsed = $extra")
-                    totalExtra += extra
+            if (round == lastRound) {
+                appendLine("AuditRounds summary")
+                var totalExtra = 0
+                var total = 0
+
+                for (round in countyAudit!!.rounds) {
+                    if (round.auditWasDone) {
+                        val roundIdx = round.roundIdx
+                        appendLine("  number of new Mvrs in round $roundIdx = ${round.newmvrs}")
+                        val extra = round.mvrsUnused
+                        appendLine("  extraBallots = $extra")
+                        totalExtra += extra
+                        total += round.newmvrs
+                    }
                 }
-            }
-            appendLine("  total extraBallotsUsed = $totalExtra")
-            appendLine("  total Mvrs = ${lastAuditRound.nmvrs}")
+                appendLine("  total extraBallotsUsed = $totalExtra")
+                appendLine("  total Mvrs = $total")
 
-            appendLine()
-            appendLine("total contests = ${countyAudit!!.contests.size}")
-            appendLine("auditable contests = ${countyAudit!!.rounds.first().contestRounds.size}")
-            appendLine("targeted contests = ${contestTable.beans.count { it.targeted() }}")
-            appendLine("total cards = ${config!!.election.totalCardCount}")
-
-            /* if (countyTotal != null) {
                 appendLine()
-                appendLine("mvrs for corla sampling = ${countyTotal!!.corlaSampling}")
-                appendLine("mvrs for rlauxe sampling = ${countyTotal!!.rlauxeSampling}")
-            } */
+                appendLine("    total contests = ${countyAudit!!.contests.size}")
+                appendLine("auditable contests = ${countyAudit!!.rounds.first().contestRounds.size}")
+                appendLine(" included contests = ${contestTable.beans.count { it.isInclude() }}")
+                appendLine("  success contests = $contestSuccess")
+                appendLine()
+            }
         }
     }
 
