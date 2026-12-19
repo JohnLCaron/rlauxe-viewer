@@ -10,11 +10,9 @@ import org.cryptobiotic.rlauxe.auditcenter.ComparisonMvr
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.co.auditcenter.MvrComparison
-import org.cryptobiotic.rlauxe.co.input.ContestMvrErrors
-import org.cryptobiotic.rlauxe.co.input.CountyMvrs
 import org.cryptobiotic.rlauxe.co.input.MvrComparisons
 import org.cryptobiotic.rlauxe.co.input.MvrFromActivity
-import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
+import org.cryptobiotic.rlauxe.co.election.ElectionInput
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -83,7 +81,7 @@ class MvrSampleTable(
         logger.debug { "MvrSampleTable init" }
     }
 
-    fun setColoradoInput(stateInput: StatewideInput, county: String?) {
+    fun setColoradoInput(stateInput: ElectionInput, county: String?) {
         logger.debug { "MvrSampleTable setColoradoInput ${stateInput.name()} $county" }
         contestMvrComparisons = MvrComparisons(stateInput, stateInput.mergedContestInfo, keepLines = true)
 
@@ -236,7 +234,7 @@ class MvrSampleTable(
 }
 
 /*
-class CorlaPrngCounty(stateInput: StatewideInput, val county: String, verbose: Boolean = false) {
+class CorlaPrngCounty(stateInput: ElectionInput, val county: String, verbose: Boolean = false) {
     val prnIds: List<String>
     val prnIdSet: Set<String>
     val countyMvrs: Int
@@ -264,7 +262,7 @@ class CorlaPrngCounty(stateInput: StatewideInput, val county: String, verbose: B
     }
 }
 
-class CorlaPrngStatewide(val stateInput: StatewideInput, val population: Int = 4_114_582, val statewideNmvrs: Int = 953, val verbose: Boolean = false) {
+class CorlaPrngStatewide(val stateInput: ElectionInput, val population: Int = 4_114_582, val statewideNmvrs: Int = 953, val verbose: Boolean = false) {
     val prnIds: List<String>
     val prnIdSet: Set<String>
 

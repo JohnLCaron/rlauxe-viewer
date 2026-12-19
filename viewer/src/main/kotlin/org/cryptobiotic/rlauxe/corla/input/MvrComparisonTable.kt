@@ -9,7 +9,7 @@ import org.apache.commons.csv.CSVFormat
 import org.apache.commons.csv.CSVParser
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
-import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
+import org.cryptobiotic.rlauxe.co.election.ElectionInput
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -67,7 +67,7 @@ class MvrComparisonTable(
         appendLine(mvrComparisonTable.tableModel.showBean(bean, MvrComparisonBean.beanProperties))
     }
 
-    fun setColoradoInput(input: StatewideInput, county: String? = null) {
+    fun setColoradoInput(input: ElectionInput, county: String? = null) {
         mvrComparisonTable.setBeans(emptyList())
         // we want the low level details
         val (header, lines) = readContestComparisonCsv(input.mvrComparisonFile(), county=null)
@@ -133,7 +133,7 @@ class MvrComparisonTable(
             val headerSet = "county_name,contest_name,imprinted_id,ballot_type,choice_per_voting_computer,"+
                     "audit_board_selection,consensus,record_type,audit_board_comment,timestamp,cvr_id,audit_reason".split(",").toSet()
 
-            fun checkHeaders(input: StatewideInput, headers: List<String>) {
+            fun checkHeaders(input: ElectionInput, headers: List<String>) {
                 headers.forEach {
                     if (!headerSet.contains(it))
                         logger.warn { "Header $it is not present in ${input.name()}" }

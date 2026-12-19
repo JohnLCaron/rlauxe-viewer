@@ -6,14 +6,14 @@ package org.cryptobiotic.rlauxe.corla.input
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.strata.Stratum
-import org.cryptobiotic.rlauxe.corlaInput.RedactionCount
+import org.cryptobiotic.rlauxe.co.county.RedactionCount
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.beans.printTable
 import org.cryptobiotic.rlauxe.co.auditcenter.TabulateCounty
-import org.cryptobiotic.rlauxe.corlaInput.CountyInput
-import org.cryptobiotic.rlauxe.corlaInput.CountyInputData
-import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
+import org.cryptobiotic.rlauxe.co.county.CountyInput
+import org.cryptobiotic.rlauxe.co.county.CountyInputData
+import org.cryptobiotic.rlauxe.co.election.ElectionInput
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -97,7 +97,7 @@ class CiCounties(
         logger.debug { "CiCounties init" }
     }
 
-    fun setColoradoInput(input: StatewideInput) {
+    fun setColoradoInput(input: ElectionInput) {
         logger.debug { "setColoradoInput to ${input.name()}." }
 
         countyTable.setBeans(emptyList())
