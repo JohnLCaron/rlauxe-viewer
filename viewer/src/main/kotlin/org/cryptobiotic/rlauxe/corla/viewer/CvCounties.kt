@@ -1,9 +1,9 @@
 package org.cryptobiotic.rlauxe.corla.viewer
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.audit.AuditRound
-import org.cryptobiotic.rlauxe.audit.Config
-import org.cryptobiotic.rlauxe.audit.ContestRound
+import org.cryptobiotic.rlauxe.workflow.AuditRound
+import org.cryptobiotic.rlauxe.workflow.Config
+import org.cryptobiotic.rlauxe.workflow.ContestRound
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.showContestWithDesc
 import org.cryptobiotic.rlauxe.betting.estRiskStandardBet

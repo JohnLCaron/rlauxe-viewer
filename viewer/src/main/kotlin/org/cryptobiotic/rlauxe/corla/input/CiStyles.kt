@@ -10,14 +10,11 @@ import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.co.simulate.EstCountyStyleNcards
 import org.cryptobiotic.rlauxe.co.simulate.EstMvrStyle
-import org.cryptobiotic.rlauxe.corla.CorlaStateContestInfoBuilder
-import org.cryptobiotic.rlauxe.corlaCounty.CorlaContestInfo
-import org.cryptobiotic.rlauxe.corlaCounty.CountyCardsFromManifest
-import org.cryptobiotic.rlauxe.corlaCounty.CountyTabsConverter
-import org.cryptobiotic.rlauxe.corlaInput.CountyInput
-import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
-import org.cryptobiotic.rlauxe.corlacvr.CardStyleId
-import org.cryptobiotic.rlauxe.corlacvr.CvrCardStyle
+import org.cryptobiotic.rlauxe.co.state.CorlaStateContestInfoBuilder
+import org.cryptobiotic.rlauxe.co.county.*
+import org.cryptobiotic.rlauxe.co.election.ElectionInput
+import org.cryptobiotic.rlauxe.co.cvr.CardStyleId
+import org.cryptobiotic.rlauxe.co.cvr.CvrCardStyle
 import org.cryptobiotic.rlauxe.util.ContestTabulation
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.IndependentWindow
@@ -45,7 +42,7 @@ class CiStyles(
     // private val split1: JSplitPane
     private val split2: JSplitPane
 
-    var stateInput: StatewideInput? = null
+    var stateInput: ElectionInput? = null
     var contestInfoBuilder: CorlaStateContestInfoBuilder? = null
     var estCountyCards: EstCountyStyleNcards? = null
 
@@ -105,7 +102,7 @@ class CiStyles(
     }
 
     // TODO CountyInput knows its StateInput
-    fun setCountyInput(stateInput: StatewideInput, countyInput: CountyInput, countyCards: CountyCardsFromManifest?) {
+    fun setCountyInput(stateInput: ElectionInput, countyInput: CountyInput, countyCards: CountyCardsFromManifest?) {
         if (stateInput != this.stateInput) {
             this.stateInput = stateInput
             this.contestInfoBuilder = CorlaStateContestInfoBuilder(stateInput)

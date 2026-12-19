@@ -9,14 +9,10 @@ import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.beans.printTable
 import org.cryptobiotic.rlauxe.beans.showContestWithDesc
-import org.cryptobiotic.rlauxe.corlaInput.CountyInput
-import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
-import org.cryptobiotic.rlauxe.corlaInput.isWriteIn
-import org.cryptobiotic.rlauxe.corlacvr.CvrCardStyle
-import org.cryptobiotic.rlauxe.corlacvr.CvrSchema
-import org.cryptobiotic.rlauxe.corlacvr.SchemaColumnInfo
-import org.cryptobiotic.rlauxe.corlacvr.SchemaContestInfo
-import org.cryptobiotic.rlauxe.corlacvr.readCountyCvrs
+import org.cryptobiotic.rlauxe.co.county.CountyInput
+import org.cryptobiotic.rlauxe.co.election.ElectionInput
+import org.cryptobiotic.rlauxe.co.cvr.*
+import org.cryptobiotic.rlauxe.co.election.isWriteIn
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -44,7 +40,7 @@ class CiSchema(
 
     //var currentCountyCards: CountyCardsFromManifest? = null
     //var currentCorlaCvrs: CorlaCountyCvrsIF? = null
-    var currentStateInput: StatewideInput? = null
+    var currentStateInput: ElectionInput? = null
     var currentCountyInput: CountyInput? = null
     var currentCountyName: String? = null
     var currentCountySchema: CvrSchema? = null
@@ -161,7 +157,7 @@ class CiSchema(
         }
     }
 
-    fun setCorlaInput(stateInput: StatewideInput, countyInput: CountyInput) {
+    fun setCorlaInput(stateInput: ElectionInput, countyInput: CountyInput) {
         currentStateInput = stateInput
         currentCountyInput = countyInput
         currentCountyName = countyInput.countyName

@@ -8,10 +8,10 @@ package org.cryptobiotic.rlauxe.corla.input
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
-import org.cryptobiotic.rlauxe.corlaCounty.CorlaContestInfo
-import org.cryptobiotic.rlauxe.corlaCounty.CountyCard
-import org.cryptobiotic.rlauxe.corlaCounty.CountyCardsFromManifest
-import org.cryptobiotic.rlauxe.corlacvr.CvrSchema
+import org.cryptobiotic.rlauxe.co.county.CorlaContestInfo
+import org.cryptobiotic.rlauxe.co.county.CountyCard
+import org.cryptobiotic.rlauxe.co.county.CountyCardsFromManifest
+import org.cryptobiotic.rlauxe.co.cvr.CvrSchema
 import org.cryptobiotic.rlauxe.util.ContestTabulation
 import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.util.sfn

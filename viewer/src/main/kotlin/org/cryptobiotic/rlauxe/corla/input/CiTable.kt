@@ -6,7 +6,7 @@ package org.cryptobiotic.rlauxe.corla.input
 
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.auditcenter.AuditReason
-import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
+import org.cryptobiotic.rlauxe.co.election.*
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.beans.printTable
@@ -14,7 +14,6 @@ import org.cryptobiotic.rlauxe.co.auditcenter.ContestSelection
 import org.cryptobiotic.rlauxe.co.auditcenter.TabulateContest
 import org.cryptobiotic.rlauxe.co.corla.pValueApproximation
 import org.cryptobiotic.rlauxe.co.input.ContestMergedInfo
-import org.cryptobiotic.rlauxe.corlaInput.statewideInputs
 import org.cryptobiotic.rlauxe.util.sfn
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.BAMutil
@@ -36,7 +35,7 @@ class ColoradoInputTable(
     val infoTA: TextHistoryPane,
     val infoWindow: IndependentWindow,
     fontSize: Float,
-    val setInput: (StatewideInput) -> Unit,
+    val setInput: (ElectionInput) -> Unit,
 ) : JPanel(), SubPanelIF {
 
     val tables = mutableListOf<BeanTable<out Any>>()
@@ -111,7 +110,7 @@ class ColoradoInputTable(
     ////////////////////////////////////////////////////////////////
     fun setInputBeans() {
         val inputBeans = mutableListOf<ColoradoInputBean>()
-        statewideInputs.forEach { inputBeans.add(ColoradoInputBean(it)) }
+        electionInputs.forEach { inputBeans.add(ColoradoInputBean(it)) }
         inputTable.setBeans(inputBeans)
     }
 
@@ -161,7 +160,7 @@ class ColoradoInputTable(
         }
     }
 
-    class ColoradoInputBean(val input: StatewideInput) {
+    class ColoradoInputBean(val input: ElectionInput) {
         val name = input.name()
         val ncontests = input.ncontests()
         val uncontested = input.nuncontested()
