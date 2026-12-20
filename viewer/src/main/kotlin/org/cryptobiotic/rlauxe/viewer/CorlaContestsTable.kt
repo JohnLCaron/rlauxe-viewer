@@ -1,10 +1,10 @@
 package org.cryptobiotic.rlauxe.viewer
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.audit.AuditRoundIF
-import org.cryptobiotic.rlauxe.audit.Config
-import org.cryptobiotic.rlauxe.audit.ContestRound
-import org.cryptobiotic.rlauxe.audit.CountyPools
+import org.cryptobiotic.rlauxe.workflow.AuditRoundIF
+import org.cryptobiotic.rlauxe.workflow.Config
+import org.cryptobiotic.rlauxe.workflow.ContestRound
+import org.cryptobiotic.rlauxe.core.CountyPools
 import org.cryptobiotic.rlauxe.beans.BeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.printTable

@@ -5,9 +5,9 @@
 package org.cryptobiotic.rlauxe.corla.input
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.corlaCounty.CountyCardsFromManifest
-import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
-import org.cryptobiotic.rlauxe.corlaInput.CountyInput
+import org.cryptobiotic.rlauxe.co.county.CountyCardsFromManifest
+import org.cryptobiotic.rlauxe.co.election.ElectionInput
+import org.cryptobiotic.rlauxe.co.county.CountyInput
 import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.verify.VerifyContests
 import org.cryptobiotic.rlauxe.viewer.RlauxeViewerMain
@@ -31,7 +31,7 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
     var countySchemaTable: CiSchema
     // var countyMvrTable: MvrSampleTable
 
-    var currentStateInput: StatewideInput? = null
+    var currentStateInput: ElectionInput? = null
     var currentCountyInput: CountyInput? = null
 
     init {
@@ -145,7 +145,7 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
         logger.debug{"saveMine"}
     }
 
-    fun setInput(input: StatewideInput) {
+    fun setInput(input: ElectionInput) {
         currentStateInput = input
         countiesTab.setColoradoInput(input)
         // mvrSamplePanel.setColoradoInput(input, null)
