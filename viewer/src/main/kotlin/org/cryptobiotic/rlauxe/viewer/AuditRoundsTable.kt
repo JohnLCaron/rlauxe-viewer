@@ -5,7 +5,7 @@
 package org.cryptobiotic.rlauxe.viewer
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.audit.*
+import org.cryptobiotic.rlauxe.workflow.*
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.beans.showAssertionWithDesc

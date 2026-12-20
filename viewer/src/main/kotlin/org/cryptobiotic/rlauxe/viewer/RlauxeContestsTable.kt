@@ -1,9 +1,9 @@
 package org.cryptobiotic.rlauxe.viewer
 
-import org.cryptobiotic.rlauxe.audit.AssertionRound
-import org.cryptobiotic.rlauxe.audit.AuditRoundIF
-import org.cryptobiotic.rlauxe.audit.Config
-import org.cryptobiotic.rlauxe.audit.ContestRound
+import org.cryptobiotic.rlauxe.workflow.AssertionRound
+import org.cryptobiotic.rlauxe.workflow.AuditRoundIF
+import org.cryptobiotic.rlauxe.workflow.Config
+import org.cryptobiotic.rlauxe.workflow.ContestRound
 import org.cryptobiotic.rlauxe.beans.BeanProperties.getContestBeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.printTable

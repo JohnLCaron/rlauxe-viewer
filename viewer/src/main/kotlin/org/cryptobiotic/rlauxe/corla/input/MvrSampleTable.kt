@@ -5,16 +5,14 @@
 package org.cryptobiotic.rlauxe.corla.input
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.auditcenter.AuditReason
-import org.cryptobiotic.rlauxe.auditcenter.ComparisonMvr
+import org.cryptobiotic.rlauxe.co.input.AuditReason
+import org.cryptobiotic.rlauxe.co.input.MvrComparison
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
-import org.cryptobiotic.rlauxe.co.auditcenter.MvrComparison
-import org.cryptobiotic.rlauxe.co.input.ContestMvrErrors
-import org.cryptobiotic.rlauxe.co.input.CountyMvrs
-import org.cryptobiotic.rlauxe.co.input.MvrComparisons
+import org.cryptobiotic.rlauxe.co.auditcenter.MvrComparisonLine
 import org.cryptobiotic.rlauxe.co.input.MvrFromActivity
-import org.cryptobiotic.rlauxe.corlaInput.StatewideInput
+import org.cryptobiotic.rlauxe.co.election.ElectionInput
+import org.cryptobiotic.rlauxe.co.input.CountMvrErrors
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -40,7 +38,7 @@ class MvrSampleTable(
     private val split1: JSplitPane
     // private val split2: JSplitPane
 
-    var contestMvrComparisons: MvrComparisons? = null
+    var contestMvrComparisons: CountMvrErrors? = null
 
     init {
         /* mvrSampleTable = BeanTable(
@@ -83,9 +81,9 @@ class MvrSampleTable(
         logger.debug { "MvrSampleTable init" }
     }
 
-    fun setColoradoInput(stateInput: StatewideInput, county: String?) {
+    fun setColoradoInput(stateInput: ElectionInput, county: String?) {
         logger.debug { "MvrSampleTable setColoradoInput ${stateInput.name()} $county" }
-        contestMvrComparisons = MvrComparisons(stateInput, stateInput.mergedContestInfo, keepLines = true)
+        contestMvrComparisons = CountMvrErrors(stateInput, stateInput.mergedContestInfo, keepLines = true)
 
         /* if (county != null) {
             this.corlaPrngCounty = CorlaPrngCounty(stateInput, county)
@@ -188,12 +186,12 @@ class MvrSampleTable(
         }
     }
 
-    class MvrSampleBean(val mvr: ComparisonMvr, val sampled: String) {
+    class MvrSampleBean(val mvr: MvrComparison, val sampled: String) {
         val countyName = mvr.county()
         val ballotType = mvr.ballotType()
         val imprintedId = ImprintedId(mvr.imprintedId())
         val dbid = mvr.dbId
-        val disagree = mvr.lines.filter { it.mvrChoice != it.cvrChoice }.count()
+        val disagree = mvr.lines.filter { it.audit_board_selection != it.choice_per_voting_computer }.count()
 
         companion object {
             @JvmStatic
@@ -222,7 +220,7 @@ class MvrSampleTable(
     //    val dbId: Int, // apparently the opaque "db creation id"
     //    val statewide: Boolean,
     //)
-    inner class ComparisionLineBean(line: MvrComparison, auditReason: AuditReason) {
+    inner class ComparisionLineBean(line: MvrComparisonLine, auditReason: AuditReason) {
         val countyName = line.county_name    // could live on the mvr
         val contest = line.contest_name     // could live on the mvr
         val imprintedId = line.imprinted_id     // could live on the mvr
@@ -236,7 +234,7 @@ class MvrSampleTable(
 }
 
 /*
-class CorlaPrngCounty(stateInput: StatewideInput, val county: String, verbose: Boolean = false) {
+class CorlaPrngCounty(stateInput: ElectionInput, val county: String, verbose: Boolean = false) {
     val prnIds: List<String>
     val prnIdSet: Set<String>
     val countyMvrs: Int
@@ -264,7 +262,7 @@ class CorlaPrngCounty(stateInput: StatewideInput, val county: String, verbose: B
     }
 }
 
-class CorlaPrngStatewide(val stateInput: StatewideInput, val population: Int = 4_114_582, val statewideNmvrs: Int = 953, val verbose: Boolean = false) {
+class CorlaPrngStatewide(val stateInput: ElectionInput, val population: Int = 4_114_582, val statewideNmvrs: Int = 953, val verbose: Boolean = false) {
     val prnIds: List<String>
     val prnIdSet: Set<String>
 
