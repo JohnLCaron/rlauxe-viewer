@@ -4,8 +4,6 @@
 */
 package org.cryptobiotic.rlauxe.belgium
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.workflow.AuditRoundIF
-import org.cryptobiotic.rlauxe.workflow.Config
 import org.cryptobiotic.rlauxe.beans.BeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.printTable
@@ -22,6 +20,8 @@ import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
 import org.cryptobiotic.rlauxe.util.dfn
 import org.cryptobiotic.rlauxe.viewer.INFO_BOUNDS
 import org.cryptobiotic.rlauxe.viewer.ViewerPanelIF
+import org.cryptobiotic.rlauxe.workflow.AuditRoundIF
+import org.cryptobiotic.rlauxe.workflow.Config
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane

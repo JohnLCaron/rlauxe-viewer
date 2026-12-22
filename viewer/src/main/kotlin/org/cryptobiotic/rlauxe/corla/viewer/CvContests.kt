@@ -230,11 +230,11 @@ class CvContests(
         BAMutil.setActionProperties(targetLessThanAction, "important.png", "Include Important Contests", false, 'T'.code, -1)
         BAMutil.addActionToContainer(container, targetLessThanAction)
 
-        val targetPlusAction: AbstractAction = object : AbstractAction() {
+        val targetRiskAction: AbstractAction = object : AbstractAction() {
             override fun actionPerformed(e: ActionEvent?) { setRisk() }
         }
-        BAMutil.setActionProperties(targetPlusAction, "risk.png", "Set variable risk", false, 'T'.code, -1)
-        BAMutil.addActionToContainer(container, targetPlusAction)
+        BAMutil.setActionProperties(targetRiskAction, "risk.png", "Set variable risk", false, 'T'.code, -1)
+        BAMutil.addActionToContainer(container, targetRiskAction)
 
         val includeSelectedAction: AbstractAction = object : AbstractAction() {
             override fun actionPerformed(e: ActionEvent?) = setInclude(true)
@@ -293,18 +293,26 @@ class CvContests(
         contestTable.refresh()
     }
 
+    // statewide contest (candidates and ballot measures), at a 1% risk limit;
+    // congressional, CU Regent and State Board of Education district contest, at 5% (the at-large State Board of Education seat is statewide, at 1%);
+    // state senate and state house contest, at 10%;
+    // judicial district contest (district attorneys and judicial retention), at 10%.
     fun setRisk() {
-        /* for (bean in contestTable.beans) {
-            if (bean.getStatus() != TestH0Status.InProgress.name) continue
-            if (bean.contestRound == null) continue
+        for (bean in contestTable.beans) {
+            bean.setInclude(true)
+            bean.setMaxRisk(.5)
 
-            if (bean.getEstMvrs() >= 250) bean.setMaxRisk(.20)
-            else if (bean.getEstMvrs() >= 150) bean.setMaxRisk(.10)
-            else if (bean.getEstMvrs() >= 50) bean.setMaxRisk(.05)
-            else bean.setMaxRisk(auditRiskLimit)
+            if ((bean.counties()?.size ?: 0) > 55) bean.setMaxRisk(.01) // statewide
+            if (bean.getName().startsWith("Representative to the")) bean.setMaxRisk(.05) // congressional
+            if (bean.getName().startsWith("Regent")) bean.setMaxRisk(.01) // CU Regent
+            if (bean.getName().startsWith("State Board of Education")) bean.setMaxRisk(.05) // State Board of Education
+
+            if (bean.getName().contains("Judicial District")) bean.setMaxRisk(.10) // judicial
+            if (bean.getName().startsWith("State Senator")) bean.setMaxRisk(.10) // state senate and house
+            if (bean.getName().startsWith("State Representative")) bean.setMaxRisk(.10) // state senate and house
         }
         samplingChanged = true
-        contestTable.refresh() */
+        contestTable.refresh()
     }
 
     fun includeImportant(): Boolean {
@@ -531,20 +539,20 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
         }
     }
 
-    /* fun getMaxRisk(): Double {
+    fun getMaxRisk(): Double {
         if (contestRound == null) return 1.0
-        val risk = contestRound.auditorWantRisk
+        val risk = contestRound!!.auditorWantRisk
         return if (risk != null) risk else auditRiskLimit
     }
 
     // TODO editable properties have to be primitive
     fun setMaxRisk(risk: Double) {
         if (contestRound == null) return
-        contestRound.auditorWantRisk = risk
-        contestRound.estMvrs = this.calcEstMvrs(risk) // TODO HEY WTF
+        contestRound!!.auditorWantRisk = risk
+        contestRound!!.estMvrs = this.calcEstMvrs(risk) // TODO HEY WTF
         // this.setInclude(true)
         sampleChanged(true)
-    } */
+    }
 
     fun getName() = contestUA.name
     fun getId() = contestUA.id
