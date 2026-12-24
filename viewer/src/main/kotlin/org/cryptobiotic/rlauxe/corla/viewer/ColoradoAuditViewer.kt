@@ -35,6 +35,7 @@ class ColoradoAuditViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
     val stateContests: CvContests
     val countyTable: CvCounties
     val auditRoundsTable: AuditRoundsTable
+    val claudeSamplingTable: CvClaudeSampling
 
     val stateStyles: StyleTable
     val poolTable: PoolTable
@@ -63,6 +64,10 @@ class ColoradoAuditViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
         auditRoundsTable = AuditRoundsTable((prefs.node("AuditRoundsTable") as PreferencesExt?)!!, infoTA, infoWindow, fontSize)
         topTabs.addTab("AuditRounds", auditRoundsTable)
         activePanels.add(auditRoundsTable)
+
+        claudeSamplingTable = CvClaudeSampling((prefs.node("CvClaudeSampling") as PreferencesExt?)!!, infoTA, infoWindow, fontSize)
+        topTabs.addTab("ClaudeSampling", claudeSamplingTable)
+        activePanels.add(claudeSamplingTable)
 
         topTabs.addTab("Details", detailTabs)
         topTabs.setSelectedIndex(0)
