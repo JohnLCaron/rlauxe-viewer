@@ -31,6 +31,7 @@ import org.cryptobiotic.rlauxe.viewer.AuditRecordViewerIF
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
 import org.cryptobiotic.rlauxe.workflow.resampleAndSaveResults
+import org.cryptobiotic.rlauxe.workflow.saveAuditRound
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -42,6 +43,8 @@ import javax.swing.JLabel
 import javax.swing.JOptionPane
 import javax.swing.JPanel
 import javax.swing.JSplitPane
+
+private const val show = false
 
 class CvContests(
     private val prefs: PreferencesExt,
@@ -302,11 +305,12 @@ class CvContests(
         val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
         val contestSamples: Map<String, ContestSamples> = ContestSamples.readFromFile(filename).associateBy { it.contest }
 
-        println("samples, getCalcMvrs, getCorlaEstMvrs, contest" )
+        if (show) println("samples, getCalcMvrs, getCorlaEstMvrs, contest" )
 
         for (bean in contestTable.beans) {
             val contestSample = contestSamples[bean.getName()]
             if (contestSample == null) {
+                bean.setTargeted(false)
                 bean.setInclude(false)
                 bean.setDone(true)
             } else {
@@ -320,7 +324,7 @@ class CvContests(
                     if (bean.getName().startsWith("State Senator")) bean.setMaxRisk(.10) // state senate and house
                     if (bean.getName().startsWith("State Representative")) bean.setMaxRisk(.10) // state senate and house
 
-                    println("${contestSample.samples}, ${bean.getCalcMvrs()}, ${bean.getCorlaEstMvrs()}, ${bean.getName()}" )
+                    if (show) println("${contestSample.samples}, ${bean.getCalcMvrs()}, ${bean.getCorlaEstMvrs()}, ${bean.getName()}" )
                     bean.setEstMvrs(bean.getCalcMvrs())
                 } else {
                     bean.setTargeted(false)
@@ -353,8 +357,8 @@ class CvContests(
 
     fun saveContests() {
         if (countyAudit == null) return
-        val ok = resampleAndSaveResults(countyAudit!!, countyAudit!!.rounds.last())
-        logger.info { "resampleAndSaveResults = $ok" }
+        val ok = saveAuditRound(countyAudit!!, countyAudit!!.rounds.last())
+        logger.info { "saveAuditRound = $ok" }
     }
 
     fun runEstStateSamples() {
@@ -816,11 +820,9 @@ class CvContestCountyBean(val pool: CountyPools, val contestTab: ContestTabulati
     }
 
     val undervotes = vunderTab.undervotes  // vunder properly calculates when voteForN > 1
-    // val missing = vunderTab.missing
+    val missing = vunderTab.missing
     val votes = vunderTab.cands().toString()
-
     val nvotes = vunderTab.nvotes
-
     val ncards = contestTab.ncards()
 
     fun show() = buildString {

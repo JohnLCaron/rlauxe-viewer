@@ -854,30 +854,15 @@ class AuditRoundResultBean(val contestRound: ContestRound, val assertionRound: A
         }
     }
 
-    val round: Int
-        get() = auditResultRound?.roundIdx ?: 0
-
-    val mvrs: Int
-        get() = auditResultRound?.nmvrs ?: 0
-
-    val mvrsUsed: Int
-        get() = auditResultRound?.samplesUsed ?: 0
-
-    val newMvrs: Int
-        get() = (auditResultRound?.nmvrs ?: 0) - prevMvrs
-
-    val newMvrsUsed: Int
-        get() = (auditResultRound?.samplesUsed ?: 0) - prevMvrs
-
-    val pValueLast: Double
-        // public Integer getCvrsUsedInAudit() {return auditResultRound.getCountCvrsUsedInAudit();}
-        get() = auditResultRound?.plast ?: 0.0
-
-    val pValueMin: Double
-        get() = auditResultRound?.pmin ?: 0.0
-
-    val status: String
-        get() = if (auditResultRound != null) Naming.status(auditResultRound.status) else "N/A"
+    val round = auditResultRound?.roundIdx
+    val mvrs = auditResultRound?.nmvrs
+    val mvrsUsed = auditResultRound?.samplesUsed
+    val newMvrs = (auditResultRound?.nmvrs ?: 0) - prevMvrs
+    val newMvrsUsed = (auditResultRound?.samplesUsed ?: 0) - prevMvrs
+    val pValueLast = auditResultRound?.plast
+    val pValueMin = auditResultRound?.pmin
+    val firstBet = auditResultRound?.firstBet
+    val status = if (auditResultRound != null) Naming.status(auditResultRound.status) else "N/A"
 
     val measuredErrorCounts: String
         get() {
