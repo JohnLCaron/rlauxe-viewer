@@ -1,17 +1,11 @@
 package org.cryptobiotic.rlauxe.corla.viewer
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.workflow.AuditRound
 import org.cryptobiotic.rlauxe.workflow.Config
 import org.cryptobiotic.rlauxe.workflow.ContestRound
 import org.cryptobiotic.rlauxe.beans.BeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
-import org.cryptobiotic.rlauxe.betting.estRiskStandardBet
-import org.cryptobiotic.rlauxe.betting.estSampleSizeStandardBet
-import org.cryptobiotic.rlauxe.bridge.Naming
-import org.cryptobiotic.rlauxe.core.Assertion
-import org.cryptobiotic.rlauxe.core.ContestWithAssertions
-import org.cryptobiotic.rlauxe.co.county.sampleCountyCvrs
+import org.cryptobiotic.rlauxe.co.county.estCountySamples
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CountyAuditRecord
 import org.cryptobiotic.rlauxe.persist.CountyContestData
@@ -33,7 +27,6 @@ import java.awt.Rectangle
 import java.awt.event.ActionEvent
 import javax.swing.*
 import kotlin.text.appendLine
-import kotlin.text.drop
 
 // TODO County specific sampling tool
 class CvCountySampling(
@@ -55,10 +48,9 @@ class CvCountySampling(
 
     private var auditRecordLocation: String? = "none"
     private var countyAudit: CountyAuditRecord? = null
-    private var lastAuditRound: AuditRound? = null
     private var county: String = ""
 
-    var countyMap = emptyMap<String, CountyBean>()
+    // var countyMap = emptyMap<String, CountyBean>()
     // var totalBean: CountyBean? = null
 
     // var contestMap = emptyMap<Int, ContestWithAssertions>()
@@ -126,9 +118,10 @@ class CvCountySampling(
             return false
         }
 
-        lastAuditRound = countyAudit!!.rounds.last()
+        // lastAuditRound = countyAudit!!.rounds.last()
         // this.contestMap = countyAudit!!.contests.associateBy { it.id }
-        this.contestRoundMap = lastAuditRound!!.contestRounds.associateBy { it.id } // ??
+        //     fun contestRounds(successOnly: Boolean = false): Pair<Map<Int, ContestRound>, Int> {
+        this.contestRoundMap = countyAudit!!.contestRounds().first // ??
 
         this.countyContestData = countyAudit!!.countyContestData
         contestCounties =  mutableMapOf()
@@ -136,6 +129,8 @@ class CvCountySampling(
             val counties = contestCounties.getOrPut(countyContest.id) { mutableListOf() }
             counties.add(countyContest)
         }
+        logger.debug{ "setAuditRecord contestCounties has ${countyContestData.size} contests"}
+
         this.meanNmvrs = null
         this.county = ""
         setHeaderText()
@@ -150,6 +145,7 @@ class CvCountySampling(
             val contestRound = contestRoundMap[it.id]
             if (contestRound != null) {
                 val counties = contestCounties[contestRound.id] ?: emptyList()
+                if (counties.isEmpty()) logger.debug{ "no contestCounties for  ${it.id}"}
                 if (counties.find { it.countyName == county } != null) {
                     val bean = CvContestBean(this.countyAudit!!, contestRound.contestUA, contestRound, counties, county) { b ->
                         samplingChanged = b
@@ -158,11 +154,15 @@ class CvCountySampling(
                     //bean.countyPopulation = countyBean.population
                     //bean.rlauxeNmvrs = countyBean.rlauxeSampling
                     //bean.corlaNmvrs = countyBean.corlaSampling
+                } else {
+                    logger.debug{ "contestCounties has no counties that match $county for contest ${it.id}"}
                 }
-            }
+            } /* else {
+                logger.debug{ "no contestRound for contest ${it.id}"}
+            } */
         }
         samplingTable.setBeans(beanList)
-        logger.debug{ "CountySampling.setCounty $county to ${beanList.size} contests"}
+        logger.debug{ "setCounty $county to ${beanList.size} contests"}
 
     }
 
@@ -184,7 +184,7 @@ class CvCountySampling(
                 //localWindow.show()
             }
         }
-        BAMutil.setActionProperties(resampleAction, "ambition.png", "Resample", false, 'S'.code, -1)
+        BAMutil.setActionProperties(resampleAction, "ambition.png", "Estimate county samples", false, 'S'.code, -1)
         BAMutil.addActionToContainer(container, resampleAction)
 
         /* val targetAction: AbstractAction = object : AbstractAction() {
@@ -246,14 +246,14 @@ class CvCountySampling(
 
     fun resample() {
         try {
-            if (countyAudit == null || lastAuditRound == null || county.isEmpty()) return
+            if (countyAudit == null || countyAudit!!.rounds.isEmpty() || county.isEmpty()) return
             logger.debug { "call resample for=$county" }
 
             // TODO save this state ??
             wantNmvrs = samplingTable.beans.filter { it.isInclude() }.map { Pair(it.getId(), it.getCountyMvrs())}.toMap()
 
             // TODO maxSamples, ntrials ??
-            val qdist = sampleCountyCvrs(countyAudit!!, county, wantNmvrs, 10)
+            val qdist = estCountySamples(countyAudit!!, county, wantNmvrs, 10)
             if (qdist == null) return
             this.dist = qdist
 
@@ -447,7 +447,7 @@ class CvCountySampling(
     }
 }
 
-// TODO could these contest tables all be a single Bean Type ??
+/* TODO could these contest tables all be a single Bean Type ??
 // data class CountyContestData(val countyName: String, val contestName: String, val id: Int, val voteDiff: Int, val votes: Map<Int, Int>)
 class CvCountySamplingBean(val county: String,
                            val contestRound: ContestRound,
@@ -630,7 +630,7 @@ class CvCountySamplingBean(val county: String,
         fun hiddenProperties() =
             "tab countyContestData nmvrsConsistent nmvrsUniform contestUA contestRound auditRiskLimit sampleChanged counties";
     }
-}
+} */
 
 fun reportRisks(who: String, wantNmvrs: Map<Int, Int>, dist: List<Int>, beans: List<CvContestBean>) = buildString {
     if (dist.isEmpty()) {
@@ -678,7 +678,7 @@ fun reportRisks(who: String, wantNmvrs: Map<Int, Int>, dist: List<Int>, beans: L
     val riskus = mutableListOf<Double>()
     beans.forEach { bean ->
         countBeans++
-        val maxRisk = CvCountySamplingBean.auditRiskLimit
+        val maxRisk = .04 // CvCountySamplingBean.auditRiskLimit TODO
 
         val risk = bean.getCalcRisk()
         risks.add(risk)
