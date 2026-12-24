@@ -234,6 +234,7 @@ class CvCounties(
     }
 
     fun setSelectedCounty(countyBean: CountyBean) {
+        logger.debug{ "setSelectedCounty ${countyBean.name}"}
         countySampling.setCounty(countyBean.name)
         countyContestTable.refresh()
     }
@@ -272,7 +273,7 @@ class CvCounties(
                 resampleAllCounties()
             }
         }
-        BAMutil.setActionProperties(resampleAllAction, "hamster.png", "ResampleAll", false, 'S'.code, -1)
+        BAMutil.setActionProperties(resampleAllAction, "hamster.png", "Estimate all counties", false, 'S'.code, -1)
         BAMutil.addActionToContainer(container, resampleAllAction)
         countySampling.getActions(container)
 

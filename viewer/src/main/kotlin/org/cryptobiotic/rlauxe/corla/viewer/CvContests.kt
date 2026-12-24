@@ -4,7 +4,6 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.workflow.Config
 import org.cryptobiotic.rlauxe.workflow.ContestRound
 import org.cryptobiotic.rlauxe.core.CountyPools
-import org.cryptobiotic.rlauxe.workflow.resampleAndSaveResults
 import org.cryptobiotic.rlauxe.beans.BeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.printTable
@@ -13,9 +12,9 @@ import org.cryptobiotic.rlauxe.betting.TestH0Status
 import org.cryptobiotic.rlauxe.betting.estRiskStandardBet
 import org.cryptobiotic.rlauxe.betting.estSampleSizeStandardBet
 import org.cryptobiotic.rlauxe.bridge.Naming
-import org.cryptobiotic.rlauxe.co.corla.pValueApproximation
+import org.cryptobiotic.rlauxe.co.auditcenter.ContestSamples
+import org.cryptobiotic.rlauxe.co.county.estStateSamples
 import org.cryptobiotic.rlauxe.core.*
-import org.cryptobiotic.rlauxe.co.county.sampleStateCvrs
 import org.cryptobiotic.rlauxe.estimate.Vunder
 import org.cryptobiotic.rlauxe.persist.AuditRecord
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
@@ -26,10 +25,12 @@ import org.cryptobiotic.rlauxe.util.Stopwatch
 import org.cryptobiotic.rlauxe.util.Welford
 import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.util.roundToClosest
+import org.cryptobiotic.rlauxe.util.roundUp
 import org.cryptobiotic.rlauxe.util.trunc
 import org.cryptobiotic.rlauxe.viewer.AuditRecordViewerIF
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
 import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.resampleAndSaveResults
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -64,7 +65,7 @@ class CvContests(
 
     private var auditRiskLimit: Double = 0.0
     private var samplingChanged = false
-    var onlyShowInprogressContests = prefs.getBoolean("onlyInProgress", false)
+    var onlyShowCurrentContests = prefs.getBoolean("onlyInProgress", false)
 
     var wantNmvrs = emptyMap<Int, Int>()
     var dist = emptyList<Int>()
@@ -164,8 +165,8 @@ class CvContests(
             .forEach { cwa ->
                 val cr = contestRounds.get(cwa.id)
                 val bean = CvContestBean(auditRecord, cwa, cr, null, null) { b -> samplingChanged = b }
-                if (!onlyShowInprogressContests || bean.getStatus() == Naming.status(TestH0Status.InProgress))
-                contestList.add(bean)
+                val status = bean.contestRound?.status?.rank ?: 99
+                if (!onlyShowCurrentContests || status < 10 ) contestList.add(bean)
             }
         contestTable.setBeans(contestList)
         logger.debug { "loadAuditRecord ${contestList.size} contests" }
@@ -191,7 +192,7 @@ class CvContests(
         contestCountyTable.saveState(false)
 
         prefs.putInt("splitPos2", split2.getDividerLocation())
-        prefs.putBoolean("onlyInProgress", onlyShowInprogressContests)
+        prefs.putBoolean("onlyInProgress", onlyShowCurrentContests)
     }
 
     //////////////////////////////////////////////////////////////////////////////////////////////////
@@ -213,9 +214,9 @@ class CvContests(
         BAMutil.addActionToContainer(container, onlyInProgress)
 
         val resampleAction: AbstractAction = object : AbstractAction() {
-            override fun actionPerformed(e: ActionEvent?) { resample() }
+            override fun actionPerformed(e: ActionEvent?) { runEstStateSamples() }
         }
-        BAMutil.setActionProperties(resampleAction, "ambition.png", "Resample", false, 'S'.code, -1)
+        BAMutil.setActionProperties(resampleAction, "ambition.png", "Estimate state samples", false, 'S'.code, -1)
         BAMutil.addActionToContainer(container, resampleAction)
 
         val targetAction: AbstractAction = object : AbstractAction() {
@@ -279,7 +280,7 @@ class CvContests(
 
     // only show active contests
     fun onlyProgress(onlyInProgress: Boolean) {
-        this.onlyShowInprogressContests = onlyInProgress
+        this.onlyShowCurrentContests = onlyInProgress
         loadAuditRecord()
     }
 
@@ -298,18 +299,36 @@ class CvContests(
     // state senate and state house contest, at 10%;
     // judicial district contest (district attorneys and judicial retention), at 10%.
     fun setRisk() {
+        val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        val contestSamples: Map<String, ContestSamples> = ContestSamples.readFromFile(filename).associateBy { it.contest }
+
+        println("samples, getCalcMvrs, getCorlaEstMvrs, contest" )
+
         for (bean in contestTable.beans) {
-            bean.setInclude(true)
-            bean.setMaxRisk(.5)
+            val contestSample = contestSamples[bean.getName()]
+            if (contestSample == null) {
+                bean.setInclude(false)
+                bean.setDone(true)
+            } else {
+                bean.setInclude(true)
+                if (contestSample.targeted.lowercase() == "yes") {
+                    if ((bean.counties()?.size ?: 0) > 55) bean.setMaxRisk(.01) // statewide
+                    if (bean.getName().startsWith("Representative to the")) bean.setMaxRisk(.05) // congressional
+                    if (bean.getName().startsWith("Regent")) bean.setMaxRisk(.05) // CU Regent
+                    if (bean.getName().startsWith("State Board of Education")) bean.setMaxRisk(.05) // State Board of Education
+                    if (bean.getName().contains("Judicial District")) bean.setMaxRisk(.10) // judicial
+                    if (bean.getName().startsWith("State Senator")) bean.setMaxRisk(.10) // state senate and house
+                    if (bean.getName().startsWith("State Representative")) bean.setMaxRisk(.10) // state senate and house
 
-            if ((bean.counties()?.size ?: 0) > 55) bean.setMaxRisk(.01) // statewide
-            if (bean.getName().startsWith("Representative to the")) bean.setMaxRisk(.05) // congressional
-            if (bean.getName().startsWith("Regent")) bean.setMaxRisk(.01) // CU Regent
-            if (bean.getName().startsWith("State Board of Education")) bean.setMaxRisk(.05) // State Board of Education
+                    println("${contestSample.samples}, ${bean.getCalcMvrs()}, ${bean.getCorlaEstMvrs()}, ${bean.getName()}" )
+                    bean.setEstMvrs(bean.getCalcMvrs())
+                } else {
+                    bean.setTargeted(false)
+                    bean.setMaxMvrs(roundUp(contestSample.samples))
+                    // bean.setMaxRisk(contestSample.risk_clean) // ??
+                }
+            }
 
-            if (bean.getName().contains("Judicial District")) bean.setMaxRisk(.10) // judicial
-            if (bean.getName().startsWith("State Senator")) bean.setMaxRisk(.10) // state senate and house
-            if (bean.getName().startsWith("State Representative")) bean.setMaxRisk(.10) // state senate and house
         }
         samplingChanged = true
         contestTable.refresh()
@@ -338,17 +357,20 @@ class CvContests(
         logger.info { "resampleAndSaveResults = $ok" }
     }
 
-    fun resample() {
+    fun runEstStateSamples() {
         try {
             if (countyAudit == null) return
             logger.debug { "call resample" }
 
             // TODO save this state ??
-            wantNmvrs = contestTable.beans.filter { it.isInclude() }.map { Pair(it.getId(), it.getEstMvrs())}.toMap()
+            wantNmvrs = contestTable.beans.filter { it.isInclude() && it.getEstMvrs() != null }.map {
+                val nmvrs = if (!it.targeted() ) it.getMaxMvrs() else it.getEstMvrs()!!
+                Pair(it.getId(), nmvrs)
+            }.toMap()
             logger.debug { "wantNmvrs $wantNmvrs" }
 
             val stopwatch = Stopwatch()
-            val qdist = sampleStateCvrs(countyAudit!!, wantNmvrs, 1)
+            val qdist = estStateSamples(countyAudit!!, wantNmvrs, 1)
             if (qdist == null) {
                 logger.error{ "resample failed"}
                 return
@@ -511,18 +533,17 @@ acNu = 614, cvrNu = 597 diff = 17
     }
 }
 
-// TODO use bean in Counties as CountySampling
+// also used in CountySampling
 class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertions, var contestRound: ContestRound?, val counties: List<CountyContestData>?, val county: String?, val sampleChanged: (Boolean) -> Any) {
     var mvrLimit: Int = -1
     val orgHave = contestRound?.haveSampleSize ?: 0
-    val risk = auditRecord.contestMeasuredRisk(contestUA) ?: 0.0
+    val risk = auditRecord.contestMeasuredRisk(contestUA)
 
     fun canedit(): Boolean {
         return contestRound != null && contestRound!!.roundIdx == 1
     }
 
     fun isInclude() = contestRound != null && contestRound!!.included
-
     fun setInclude(include: Boolean) {
         if (contestRound == null) return
         val oldState = contestRound!!.included
@@ -539,17 +560,33 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
         }
     }
 
+    fun isDone() = contestRound != null && contestRound!!.done
+    fun setDone(done: Boolean) {
+        if (contestRound == null) return
+        val oldState = contestRound!!.done
+        if (oldState != done) {
+            contestRound!!.done = done
+            if (done) {
+                // contestRound!!.status = TestH0Status.AuditorRemoved
+                contestRound!!.haveSampleSize = 0
+                contestRound!!.status = TestH0Status.AuditorRemoved
+            } else {
+                contestRound!!.status = contestUA.preAuditStatus
+                contestRound!!.haveSampleSize = orgHave
+            }
+            sampleChanged(true)
+        }
+    }
+
     fun getMaxRisk(): Double {
-        if (contestRound == null) return 1.0
+        if (contestRound == null) return auditRiskLimit
         val risk = contestRound!!.auditorWantRisk
         return if (risk != null) risk else auditRiskLimit
     }
-
-    // TODO editable properties have to be primitive
-    fun setMaxRisk(risk: Double) {
+    fun setMaxRisk(risk: Double) { // TODO editable properties have to be primitive
         if (contestRound == null) return
         contestRound!!.auditorWantRisk = risk
-        contestRound!!.estMvrs = this.calcEstMvrs(risk) // TODO HEY WTF
+        // contestRound!!.estMvrs = this.calcEstMvrs(risk) // TODO HEY WTF
         // this.setInclude(true)
         sampleChanged(true)
     }
@@ -567,10 +604,18 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
     }
 
     fun getCalcMvrs(): Int {
-        return calcEstMvrs(auditRiskLimit)
+        return calcEstMvrs(getMaxRisk())
     }
 
-    // same as corlaSampling plot
+    fun calcEstMvrs(maxRisk: Double): Int {
+        val minAssertion = contestUA.minClcaAssertion()
+        if (minAssertion == null) return 0
+        val noerror = minAssertion.noerror
+
+        return estSampleSizeStandardBet(contestUA.Npop, noerror, maxRisk) // note Npop is not corla pop
+    }
+
+    // same as corlaSampling plot; our estimate of risk
     fun getCorlaRisk(): Double {
         val contest = contestUA.contest
         val haveMvrss: String = contest.info().metadata.get("StrataNmvrs") ?: return 1.0
@@ -588,25 +633,6 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
             pe[0], pe[1], pe[2], pe[3],
         )
     } */
-
-    fun getEstMvrs(): Int {
-        return contestRound?.estMvrs ?: -1
-    }
-
-    fun calcEstMvrs(maxRisk: Double): Int {
-        val minAssertion = contestUA.minClcaAssertion()
-        if (minAssertion == null) return 0
-        val noerror = minAssertion.noerror
-
-        return estSampleSizeStandardBet(contestUA.Npop, noerror, maxRisk) // note Npop is not corla pop
-    }
-
-    fun getHaveMvrs() = if (contestRound == null) 0 else contestRound!!.haveSampleSize
-
-    fun getSamplePct() : Double {
-        val pop = this.getNpop()
-        return if (pop == 0) 0.0 else 100 * this.getEstMvrs() / pop.toDouble()
-    }
 
     fun getNCounties(): String {
         val counties = counties()
@@ -633,6 +659,11 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
         return haveMvrss.toInt()
     }
 
+    fun getCorlaPop(): Int {
+        val haveMvrss = contestUA.contest.info().metadata.get("CORLAstrataNcards") ?: return -1
+        return haveMvrss.toInt()
+    }
+
     // same as corlaSampling plot
     fun getCorlaVoteMargin(): Int {
         val contest = contestUA.contest
@@ -652,100 +683,53 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
         val sumAll = counties.sumOf { it.nPop }
 
         val pct = myCounty.nPop/sumAll.toDouble()
-        return if (sumAll == 0) 0 else roundToClosest( getEstMvrs() * pct)
+        return if (sumAll == 0 || getEstMvrs() == null) 0 else roundToClosest( getEstMvrs()!! * pct)
     }
 
-    /*
-    fun getCvrNcards() : Int {
-        val CvrNcards = contestUA.contest.info().metadata.get("CvrNcards")
-        if (CvrNcards == null) return 0
-        return CvrNcards.toInt()
+    fun getEstMvrs(): Int? {
+        return contestRound?.estMvrs
+    }
+    fun setEstMvrs(estMvrs: Int) {
+        if (contestRound == null) return
+        val oldState = contestRound!!.estMvrs
+        if (oldState != estMvrs) {
+            contestRound!!.estMvrs = estMvrs
+            sampleChanged(true)
+        }
     }
 
-    fun getDiffNcards() : Int {
-        val CvrNcards = contestUA.contest.info().metadata.get("CvrNcards") ?: return 0
-        val ncvrs = CvrNcards.toInt()
-        return contestUA.Nc - ncvrs
-    }
-
-
-    // Nc - cvrs.ncards / Nc
-    fun getPctNcardsMissing() : Int {
-        return roundToClosest(100 * getDiffNcards() / contestUA.Nc.toDouble())
-    }
-
-
-    fun getCvrNundervotes() : Int {
-        val cvrNvotes = contestUA.contest.info().metadata.get("CvrNundervotes") ?: return 0
-        return cvrNvotes.toInt()
-    }
-
-
-    fun getCvrNvotes() : Int {
-        val CvrNvotes = contestUA.contest.info().metadata.get("CvrNvotes")
-        if (CvrNvotes == null) return 0
-        val nvotes = CvrNvotes.toInt()
-        return nvotes
-    }
-
-    fun getDiffNvotes() : Int {
-        return getNvotes() - getCvrNvotes()
-    }
-
-
-    // Nc - cvrs.ncards / Nc
-    fun getPctNvotesMissing() : Int {
-        return roundToClosest(100 * getDiffNvotes() / getNvotes().toDouble())
-    }
-
-    fun statewide(): Boolean {
-        val CORLAcounties = contestUA.contest.info().metadata.get("CORLAcounties") ?: return false
-        val toks = CORLAcounties.split(",".toRegex()).dropLastWhile { it.isEmpty() }.toTypedArray()
-        return (toks.size > 60)
-
-            fun getPoolPct(): Int {
-        val poolPct = contestUA.contest.info().metadata.get("PoolPct") ?: return -1
-        return poolPct.toInt()
-    }
-
-    fun getPhantomPct(): Int {
-        val poolPct = contestUA.contest.info().metadata.get("PhantomPct")
-        if (poolPct != null && poolPct.isNotEmpty()) return poolPct.toInt()
-        return roundToClosest(100.0 * (getPhantoms() / getPopulation().toDouble()))
-    }
-
-     */
-
-    fun getCorlaPop(): Int {
-        val haveMvrss = contestUA.contest.info().metadata.get("CORLAstrataNcards") ?: return -1
-        return haveMvrss.toInt()
-    }
-
-    fun getTarget(): String {
-        val reason = contestUA.contest.info().metadata.get("CORLAauditReason") ?: return ""
-        if (reason == "state_wide_contest") return "state"
-        if (reason == "county_wide_contest") return "county"
-        if (reason == "single_county") return "single"
-        return ""
-    }
-
-    fun targeted(): Boolean {
-        val reason = contestUA.contest.info().metadata.get("CORLAauditReason") ?: return false
-        return reason == "state_wide_contest" || reason == "county_wide_contest"
-    }
-
-    fun getNoerror(): Double {
-        val minAssertion = contestUA.minAssertion()
-        if (minAssertion == null) return Double.NaN
-        return minAssertion.assorter.noerror()
-    }
+    fun getHaveMvrs() = if (contestRound == null) 0 else contestRound!!.haveSampleSize
+    /* fun setHaveMvrs(haveMvrs: Int) {
+        if (contestRound == null) return
+        val oldState = contestRound!!.haveSampleSize
+        if (oldState != haveMvrs) {
+            contestRound!!.haveSampleSize = haveMvrs
+            sampleChanged(true)
+        }
+    } */
 
     fun getMargin(): Double{
         val margin = contestUA.minMargin()
         return if (margin == null) 0.0 else margin
     }
 
-    fun getMvrsExtra() = this.getHaveMvrs() - this.getEstMvrs()
+    fun getMaxMvrs() = if (contestRound == null) 0 else contestRound!!.auditorMaxMvrs
+    fun setMaxMvrs(maxMvrs: Int) {
+        if (contestRound == null) return
+        val oldState = contestRound!!.auditorMaxMvrs
+        if (oldState != maxMvrs) {
+            contestRound!!.auditorMaxMvrs = maxMvrs
+            sampleChanged(true)
+        }
+    }
+
+    fun getMvrsExtra() = this.getHaveMvrs() - (this.getEstMvrs() ?: 0)
+
+    fun getNoerror(): Double {
+        val minAssertion = contestUA.minAssertion()
+        if (minAssertion == null) return Double.NaN
+        return minAssertion.assorter.noerror()
+    }
 
     fun getNCand() = contestUA.ncandidates
     fun getNCast() = contestUA.contest.Ncast()
@@ -761,10 +745,35 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
             return min ?: 0.0
         }
 
+    fun getSamplePct() : Double {
+        val pop = this.getNpop()
+        return if (pop == 0 || this.getEstMvrs() == null) 0.0 else 100 * this.getEstMvrs()!! / pop.toDouble()
+    }
+
     fun getStatus():String {
         return if (contestRound != null) Naming.status(contestRound!!.status)
         else Naming.status(contestUA.preAuditStatus)
     }
+
+    fun getCorlaTarget(): String {
+        val reason = contestUA.contest.info().metadata.get("CORLAauditReason") ?: return ""
+        if (reason == "state_wide_contest") return "state"
+        if (reason == "county_wide_contest") return "county"
+        if (reason == "single_county") return "single"
+        return ""
+    }
+
+    fun targeted(): Boolean {
+        val reason = contestUA.contest.info().metadata.get("CORLAauditReason") ?: return false
+        return reason == "state_wide_contest" || reason == "county_wide_contest"
+    }
+
+    fun getTargeted() =  if (contestRound != null) contestRound!!.targeted else true
+    fun setTargeted(targeted: Boolean) {
+        if (contestRound == null) return
+        contestRound!!.targeted = targeted
+    }
+
     fun getType() = contestUA.choiceFunction.toString()
     fun getUndervotes() = contestUA.contest.Nundervotes()
     fun getUvPct() = contestUA.contest.undervotePct()

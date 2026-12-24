@@ -20,7 +20,6 @@ import org.cryptobiotic.rlauxe.oneaudit.OneAuditClcaAssorter
 import org.cryptobiotic.rlauxe.persist.AuditRecord
 import org.cryptobiotic.rlauxe.persist.AuditRecord.Companion.read
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
-import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -59,7 +58,7 @@ class AuditRoundsTable(
     private val rerunTA: TextHistoryPane
     private val rerunWindow: IndependentWindow
 
-    private var samplingChanged = false
+    private var samplingWasChanged = false
 
     // var mvrCall: AbstractAction?
 
@@ -81,7 +80,7 @@ class AuditRoundsTable(
         auditRoundTable.addListSelectionListener { e: ListSelectionEvent? ->
             val round = auditRoundTable.getSelectedBean()
             if (round != null) {
-                setSelectedAuditRound(round)
+                setSelectedAuditRound(round.auditRound)
             }
         }
         /*val mvrAction: AbstractAction = object : AbstractAction() {
@@ -265,7 +264,7 @@ class AuditRoundsTable(
         }
 
         this.auditRecord = auditRecord
-        this.samplingChanged = false
+        this.samplingWasChanged = false
         logger.debug { "AuditRoundsTable setAuditRecord ${auditRecord.topdir}" }
 
         this.config = auditRecord.config
@@ -276,7 +275,7 @@ class AuditRoundsTable(
         var prevTotal = 0
         for (round in auditRecord.rounds) {
             beanList.add(AuditRoundBean(round, prevTotal) {
-                samplingChanged = it
+                samplingWasChanged = it
                 contestRoundTable.refresh()
             })
             prevTotal += round.newmvrs
@@ -300,21 +299,21 @@ class AuditRoundsTable(
         for (bean in selectedRows) {
             bean.setInclude(include)
         }
-        samplingChanged = true
+        samplingWasChanged = true
         contestRoundTable.refresh()
         return true
     }
 
     /**/////////////////////////////////////////////////////////////// */
-    fun setSelectedAuditRound(auditBean: AuditRoundBean) {
+    fun setSelectedAuditRound(auditRound: AuditRoundIF) {
         contestRoundTable.setBeans(null)
         assertionTable.setBeans(null)
         auditResultTable.setBeans(null)
         estRoundTable.setBeans(null)
 
         val beanList = mutableListOf<ContestRoundBean>()
-        for (c in auditBean.auditRound.contestRounds) {
-            val bean = ContestRoundBean(c, this.auditRecord!!) {  samplingChanged = it }
+        auditRound.contestRounds.filter{ auditRound.auditWasDone || !it.done }.forEach { contestRound ->
+            val bean = ContestRoundBean(contestRound, this.auditRecord!!) {  samplingWasChanged = it }
             beanList.add(bean)
         }
         contestRoundTable.setBeans(beanList)
@@ -418,6 +417,7 @@ class AuditRoundsTable(
 
             resampleAndSaveResults((auditRecord as AuditRecord), (lastAuditRound as AuditRound))
 
+            setSelectedAuditRound(this.lastAuditRound!!)
             auditRoundTable.refresh()
             contestRoundTable.refresh()
         } catch (e: Exception) {
@@ -429,7 +429,7 @@ class AuditRoundsTable(
     fun runRound() {
         try {
             logger.debug { "begin runRound" }
-            if (samplingChanged && lastAuditRound != null)
+            if (samplingWasChanged && lastAuditRound != null)
                 resampleAndSaveResults( (auditRecord as AuditRecord), lastAuditRound as AuditRound )
 
             runRound(auditRecord!!.topdir, null, null)
@@ -509,9 +509,7 @@ class AuditRoundBean(val auditRound: AuditRoundIF, val prevTotal: Int, val setCh
     fun canedit() = true
 
     val totalMvrs = prevTotal + auditRound.newmvrs
-
-    val newMvrs: Int
-        get() = auditRound.newmvrs
+    val newMvrs  = auditRound.newmvrs
 
     var mvrLimit: Int
         get() = (if (auditRound.auditorMaxNewMvrs != null) auditRound.auditorMaxNewMvrs else -1)!!
@@ -584,7 +582,7 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRecord: AuditRec
         if (done) setInclude(false)
     }
 
-    var mvrLimit: Int
+    /* var mvrLimit: Int
         get() = (if (contestRound.auditorWantNewMvrs != null) contestRound.auditorWantNewMvrs else -1)!!
         set(mvrLimit) {
             val currentValue: Int =
@@ -593,7 +591,7 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRecord: AuditRec
                 contestRound.auditorWantNewMvrs = mvrLimit
                 setChange(true)
             }
-        }
+        } */
 
     ///////////////////////////////////////////////////////////////////
 
@@ -607,6 +605,7 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRecord: AuditRec
     val status = Naming.status(contestRound.status)
     val risk = auditRecord.contestMeasuredRisk(contestUA) // TODO
     val mvrsUsed = contestRound.maxSamplesUsed()
+    val maxMvrs = contestRound.auditorMaxMvrs
 
     val estMvrs = contestRound.estMvrs
     val estPct = contestRound.estMvrs / (contestRound.contestUA.Nc.toDouble())
@@ -618,6 +617,7 @@ class ContestRoundBean(val contestRound: ContestRound, val auditRecord: AuditRec
 
     val maxIndex = contestRound.maxSampleAllowed
     val breakAt = contestRound.breakAt
+    val targeted = contestRound.targeted
 
     val calcRisk: Double
         get() {
