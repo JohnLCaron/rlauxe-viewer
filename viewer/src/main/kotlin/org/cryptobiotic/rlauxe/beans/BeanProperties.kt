@@ -121,6 +121,18 @@ object BeanProperties {
         // CountySampling
         contests.add(TableBeanProperty("CountyMvrs", "number of samples in this county"))
         contests.add(TableBeanProperty("NCvrs", "number of cards for this contest and county"))
+
+        // ClaudeSampling
+        contests.add(TableBeanProperty("targeted", "estimate nmvrs from riskLimit, else use auditorMaxMvrs"))
+        contests.add(TableBeanProperty("samples", "claude planned nmvrs including opportunistic"))
+        contests.add(TableBeanProperty("maxMvrs", "rlauxe auditorMaxMvrs, used for non targeted"))
+        contests.add(TableBeanProperty("mean_cards", "claude average nmvrs (including escalation) over 100 simulated audits"))
+        contests.add(TableBeanProperty("sampleDiff", "haveMvrs - mean_cards"))
+        contests.add(TableBeanProperty("cardDist", "mean_cards +/- stdDev over 100 simulated audits"))
+        contests.add(TableBeanProperty("riskLimit", "rlauxe contestRound.auditorWantRisk ?: configLimit"))
+        contests.add(TableBeanProperty("mean_risk", "claude average measured risk"))
+        contests.add(TableBeanProperty("riskDiff", "not targeted = risk - mean_risk; blank when risk < riskLimit"))
+        contests.add(TableBeanProperty("diluted_margin", "claude diluted margin"))
     }
 
     // CorlaContestsTable.contestCountyTable

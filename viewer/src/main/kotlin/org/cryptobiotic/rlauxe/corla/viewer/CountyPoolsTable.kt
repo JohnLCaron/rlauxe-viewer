@@ -2,24 +2,26 @@
  * Copyright (c) 2026 John L. Caron
  * See LICENSE for license information.
  */
-package org.cryptobiotic.rlauxe.viewer
+package org.cryptobiotic.rlauxe.corla.viewer
 
+import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.core.CountyPools
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.beans.printTable
+import org.cryptobiotic.rlauxe.beans.showContestWithDesc
 import org.cryptobiotic.rlauxe.core.ContestInfo
 import org.cryptobiotic.rlauxe.estimate.Vunder
-import org.cryptobiotic.rlauxe.persist.AuditRecord.Companion.read
+import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CountyAuditRecord
 import org.cryptobiotic.rlauxe.strata.Stratum
 import org.cryptobiotic.rlauxe.util.ContestTabulation
 import org.cryptobiotic.rlauxe.util.dfn
 import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.util.trunc
+import org.cryptobiotic.rlauxe.viewer.AuditRecordViewerIF
+import org.cryptobiotic.rlauxe.viewer.StyleTable
 import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
-import org.slf4j.Logger
-import org.slf4j.LoggerFactory
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -32,16 +34,14 @@ import javax.swing.JSplitPane
 import javax.swing.event.ListSelectionEvent
 import javax.swing.event.ListSelectionListener
 
-private val logger: Logger = LoggerFactory.getLogger(CountyTable::class.java)
+private val logger = KotlinLogging.logger("CountyPoolsTable")
 
-// not used right now
-
-class CountyTable(
+class CountyPoolsTable(
     val prefs: PreferencesExt,
     val infoTA: TextHistoryPane,
     val infoWindow: IndependentWindow,
     fontSize: Float,
-) : JPanel(), ViewerPanelIF {
+) : JPanel(), AuditRecordViewerIF {
     private val countyTable: BeanTable<CountyPoolsBean>
     private val styleTable: BeanTable<StyleTable.StyleBean>
     private val countyContestTable: BeanTable<CountyContestBean>
@@ -105,7 +105,7 @@ class CountyTable(
         setLayout(BorderLayout())
         add(split2, BorderLayout.CENTER)
 
-        logger.debug("CountyTable init")
+        logger.debug { "CountyPoolsTable init" }
     }
 
     // actions on right side of Audit record chooser
@@ -128,18 +128,11 @@ class CountyTable(
         styleTable.setFontSize(size)
     }
 
-    override fun setAuditRecordLocation(auditRecordLocation: String): Boolean {
-        logger.debug("ContestPoolsTable setAuditRecord " + auditRecordLocation)
+    override fun setAuditRecord(auditRecord: AuditRecordIF): Boolean {
+        logger.debug { "setAuditRecord ${auditRecord.topdir}" }
         countyTable.setBeans(emptyList())
         countyContestTable.setBeans(emptyList())
         styleTable.setBeans(emptyList())
-
-        this.auditRecordLocation = auditRecordLocation
-        val auditRecord = read(auditRecordLocation)
-        if (auditRecord == null) {
-            logger.info("ContestPoolsTable failed on read " + auditRecordLocation)
-            return false
-        }
 
         if (auditRecord !is CountyAuditRecord) return false
         this.countyRecord = auditRecord
@@ -148,24 +141,25 @@ class CountyTable(
         val countyPools = mvrManager!!.countyAcPools()
         if (countyPools == null) return false
 
-        val countyCvrs = mvrManager!!.countyCvrPools() //.associateBy { it.countyName }
-        this.countyCvrPoolsMap = if (countyCvrs == null) emptyMap() else countyCvrs.associateBy { it.countyName }
-        logger.debug("read countyCvrPools=" + countyCvrPoolsMap.size)
+        // val countyCvrs = mvrManager!!.countyCvrPools() //.associateBy { it.countyName }
+        // this.countyCvrPoolsMap = if (countyCvrs == null) emptyMap() else countyCvrs.associateBy { it.countyName }
+        // TODO     fun CountyAuditRecord.readCountyCvrsAndTabulate(countyName: String) : Map<Int, ContestTabulation> ?? or write cvrPools again in ElectionBuilder
+        logger.debug { "read countyCvrPools=" + countyCvrPoolsMap.size }
 
         this.infos = auditRecord.contests.associate { it.contest.info().id to it.contest.info() }
-        val countyData = countyRecord!!.strata.associateBy { it.strataName }
+        val strata = countyRecord!!.strata.associateBy { it.strataName }
 
         val beanList = mutableListOf<CountyPoolsBean>()
         countyPools.forEach {
-            val countyData = countyData[it.countyName]
-            if (countyData != null) {
-                val bean = CountyPoolsBean(it, countyData)
+            val stratum = strata[it.countyName]
+            if (stratum != null) {
+                val bean = CountyPoolsBean(it, stratum)
                 val cvrTabs = this.countyCvrPoolsMap[it.countyName]
                 if (cvrTabs != null)
                     bean.cvrTabs = cvrTabs.contestTabs
                 beanList.add(bean)
             } else {
-                logger.warn("No countyData for ${it.countyName}")
+                logger.warn { "No countyData for ${it.countyName}" }
             }
         }
         countyTable.setBeans(beanList)
@@ -215,7 +209,7 @@ class CountyTable(
     }
 
     fun showCountyContest(bean: CountyContestBean) = buildString {
-        append(org.cryptobiotic.rlauxe.beans.showContestWithDesc(bean, countyContestTable.tableModel, null))
+        append(showContestWithDesc(bean, countyContestTable.tableModel, null))
 
         // appendLine(countyContestTable.tableModel.showBean(this, CountyContestBean.beanProperties))
         appendLine(bean.contestTab)
@@ -248,13 +242,13 @@ class CountyTable(
 
     ////////////////////////////////////////////////////////////////
 
-    class CountyPoolsBean(val countyPool: CountyPools, val countyData: Stratum) {
+    class CountyPoolsBean(val countyPool: CountyPools, val stratum: Stratum) {
         val countyName = countyPool.countyName
         val countyPoolId = countyPool.countyPoolId
         val totalCards = countyPool.cardCount
 
         // val nmvrs = countyData.nmvrs
-        val population = countyData.population
+        val population = stratum.population
         val diffCards = population - totalCards
         val diffCardsPct = (population - totalCards) / population.toDouble()
 
@@ -271,7 +265,7 @@ class CountyTable(
         }
 
         fun show() = buildString {
-            appendLine(countyData.toString())
+            appendLine(stratum.toString())
             val totalCards = countyPool.styles.sumOf { it.ncards() }
             appendLine("sum of countyPool.styles.ncards() = ${totalCards} ")
         }

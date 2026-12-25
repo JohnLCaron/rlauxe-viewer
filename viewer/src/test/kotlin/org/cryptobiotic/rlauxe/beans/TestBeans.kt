@@ -4,7 +4,7 @@ import org.cryptobiotic.rlauxe.viewer.AssertionRoundBean
 import org.cryptobiotic.rlauxe.belgium.ContestBean
 import org.cryptobiotic.rlauxe.viewer.ContestRoundBean
 import org.cryptobiotic.rlauxe.viewer.CorlaContestsTable
-import org.cryptobiotic.rlauxe.viewer.CountyTable
+import org.cryptobiotic.rlauxe.corla.viewer.CountyPoolsTable
 import org.cryptobiotic.rlauxe.viewer.RlauxeContestBean
 import kotlin.test.Test
 
@@ -17,7 +17,7 @@ class TestBeans {
 
     @Test
     fun testContest() {
-        Bean("CountyPool", CountyTable.CountyPoolsBean::class.java)
+        Bean("CountyPool", CountyPoolsTable.CountyPoolsBean::class.java)
     }
 
     @Test
@@ -31,7 +31,7 @@ class TestBeans {
             Bean("ContestRound", ContestRoundBean::class.java),
             Bean("BelgiumContest", ContestBean::class.java),
             Bean("CorlaContest", CorlaContestsTable.CorlaContestBean::class.java),
-            Bean("CountyContest", CountyTable.CountyContestBean::class.java),
+            Bean("CountyContest", CountyPoolsTable.CountyContestBean::class.java),
             Bean("ContestCounty", CorlaContestsTable.ContestCountyBean::class.java),
         )
         val b = Beans(beans, BeanProperties.contests)
