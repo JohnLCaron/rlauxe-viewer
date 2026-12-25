@@ -5,6 +5,7 @@ import org.cryptobiotic.rlauxe.workflow.Config
 import org.cryptobiotic.rlauxe.workflow.ContestRound
 import org.cryptobiotic.rlauxe.beans.BeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
+import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.bridge.Naming
 import org.cryptobiotic.rlauxe.co.auditcenter.ContestSamples
 import org.cryptobiotic.rlauxe.co.corla.estimateCorla
@@ -189,7 +190,7 @@ class CvClaudeSamplingBean(val auditRecord: AuditRecord,
     val cards = contestSamples?.cards
     val mean_risk = contestSamples?.mean_risk
     val cardDist = if (contestSamples == null) "" else "${contestSamples.mean_cards} +/- ${contestSamples.sd_cards}"
-    val sampleDiff = if (contestSamples == null) null else getHaveMvrs() - contestSamples.samples
+    val sampleDiff = if (contestSamples == null) null else getHaveMvrs() - contestSamples.mean_cards
     val km_samples = if (contestSamples == null || contestSamples.risk_limit == null) null else estimateCorla(contestSamples.risk_limit!!, contestSamples.diluted_margin)
 
     fun getRiskDiff(): Double? {
@@ -206,7 +207,7 @@ class CvClaudeSamplingBean(val auditRecord: AuditRecord,
     }
 
     fun getHaveMvrs() = contestRound.haveSampleSize
-    fun getExtraMvrs() = contestRound.haveSampleSize - contestRound.estMvrs
+    fun getMvrsExtra() = contestRound.haveSampleSize - contestRound.estMvrs
 
     fun getVoteMargin(): Int {
         val minAssertion = contestUA.minAssertion() ?: return 0
@@ -235,6 +236,19 @@ class CvClaudeSamplingBean(val auditRecord: AuditRecord,
     fun getStatus() = Naming.status(contestRound.status)
 
     companion object {
+        @JvmStatic
+        val beanProperties = listOf(
+            TableBeanProperty("countyName", "county name"),
+            TableBeanProperty("countyPoolId", "county name"),
+            TableBeanProperty("population", "county population from round.ballotCardCount"),
+            TableBeanProperty("totalCards", "number of cvrs in the pool"),
+            TableBeanProperty("diffCards", "population - totalCards"),
+            TableBeanProperty("diffCardsPct", "(population - totalCards)/population"),
+            TableBeanProperty("acNvotes", "auditcenter.votes"),
+            TableBeanProperty("cvrNvotes", "cvr.votes"),
+            TableBeanProperty("diffNvotes", "auditcenter.votes - cvr.votes"),
+            TableBeanProperty("pctDiffNvotes", "(auditcenter.votes - cvr.votes)/auditcenter.votes"),
+        )
 
         @JvmStatic
         fun hiddenProperties() = "auditRecord contestRound contestSamples contestUA"

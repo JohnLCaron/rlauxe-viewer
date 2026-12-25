@@ -37,6 +37,7 @@ class ColoradoAuditViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
     val auditRoundsTable: AuditRoundsTable
     val claudeSamplingTable: CvClaudeSampling
 
+    val countyPools: CountyPoolsTable
     val stateStyles: StyleTable
     val poolTable: PoolTable
     val mvrsTable: MvrsTable
@@ -74,6 +75,10 @@ class ColoradoAuditViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
 
         ///////////////////////////
         // detail tabs
+
+        countyPools = CountyPoolsTable((prefs.node("CountyPoolsTable") as PreferencesExt?)!!, infoTA, infoWindow, fontSize)
+        detailTabs.addTab("CountyPools", countyPools)
+        activePanels.add(countyPools)
 
         stateStyles = StyleTable((prefs.node("Styles") as PreferencesExt?)!!, infoTA, infoWindow, fontSize)
         detailTabs.addTab("Styles", stateStyles)

@@ -83,15 +83,6 @@ class AuditRoundsTable(
                 setSelectedAuditRound(round.auditRound)
             }
         }
-        /*val mvrAction: AbstractAction = object : AbstractAction() {
-            override fun actionPerformed(e: ActionEvent?) {
-                val roundBean = auditRoundTable.getSelectedBean()
-                if (roundBean != null && mvrCall != null) {
-                    mvrCall.roundIdx = roundBean.round
-                    mvrCall.actionPerformed(null)
-                }
-            }
-        } */
         auditRoundTable.addPopupOption(
             "Show AuditRound",
             auditRoundTable.makeShowAction(infoTA, infoWindow) { bean: AuditRoundBean -> showAuditRound(bean) })
