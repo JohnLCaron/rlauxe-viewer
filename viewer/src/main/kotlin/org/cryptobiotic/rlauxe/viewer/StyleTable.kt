@@ -114,7 +114,7 @@ class StyleTable(
         // auditRecord.
         val beanList = mutableListOf<StyleBean>()
         val styles = mvrManager!!.styles()
-        styles.filter{ it.id().first == wantCounty }.forEach {
+        styles.filter{ it.countyId().first == wantCounty }.forEach {
             beanList.add(StyleBean(it))
         }
         styleTable.setBeans(beanList)
@@ -131,9 +131,9 @@ class StyleTable(
     }
 
     class StyleBean(val style: StyleIF) {
-        val county = style.id().first
-        val styleName = style.name()
-        val id = style.id()
+        val county = style.countyId().first
+        val styleName = style.name
+        val id = style.countyId()
         val ncards= style.ncards()
         val exactContests= style.hasExactContests()
         val ncontests= style.possibleContests().size

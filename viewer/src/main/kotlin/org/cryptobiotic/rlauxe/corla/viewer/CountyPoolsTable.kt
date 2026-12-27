@@ -244,7 +244,7 @@ class CountyPoolsTable(
 
     class CountyPoolsBean(val countyPool: CountyPools, val stratum: Stratum) {
         val countyName = countyPool.countyName
-        val countyPoolId = countyPool.countyPoolId
+        val countyPoolId = countyPool.countyPoolsId
         val totalCards = countyPool.cardCount
 
         // val nmvrs = countyData.nmvrs

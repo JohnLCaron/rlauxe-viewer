@@ -302,8 +302,8 @@ class CvContests(
     // state senate and state house contest, at 10%;
     // judicial district contest (district attorneys and judicial retention), at 10%.
     fun setRisk() {
-        val filename = "/home/stormy/dev/github/rla/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
-        // val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        // val filename = "/home/stormy/dev/github/rla/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
         val contestSamples: Map<String, ContestSamples> = ContestSamples.readFromFile(filename).associateBy { it.contest }
 
         if (show) println("samples, getCalcMvrs, getCorlaEstMvrs, contest" )
@@ -818,7 +818,7 @@ class CvContestCountyBean(val pool: CountyPools, val contestTab: ContestTabulati
     init {
         countyName = pool.countyName
         contestId = contestTab.contestId
-        vunderTab = contestTab.votesAndUndervotes(Pair(pool.countyName, pool.countyPoolId), contestTab.ncards(), true)
+        vunderTab = contestTab.votesAndUndervotes(Pair(pool.countyName, pool.countyPoolsId), contestTab.ncards(), true)
     }
 
     val undervotes = vunderTab.undervotes  // vunder properly calculates when voteForN > 1

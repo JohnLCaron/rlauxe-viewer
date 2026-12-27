@@ -114,7 +114,7 @@ class CardTable(
             val styles = mvrManager.styles()
             val pools = mutableMapOf<String, StyleIF>() // sorted
             for (pool in styles) {
-                val cardStyle = "P" + pool.id()
+                val cardStyle = "P" + pool.countyId()
                 pools.put(cardStyle, pool)
             }
             this.poolMap = pools
@@ -153,7 +153,7 @@ class CardTable(
 
             val pools = mutableMapOf<String, StyleIF>() // sorted
             for (pool in styles) {
-                val cardStyle = "P" + pool.id()
+                val cardStyle = "P" + pool.countyId()
                 pools.put(cardStyle, pool)
             }
             this.poolMap = pools
@@ -208,7 +208,7 @@ class CardBean(val card: AuditableCard) {
     val phantom = card.phantom()
     val possibleContests: String = card.possibleContests().contentToString()
     val styleId = card.styleId
-    val styleName = card.style?.name() ?: "not set"
+    val styleName = card.style?.name ?: "not set"
     val poolId = card.poolId()
 
     val votes = card.voteString()
