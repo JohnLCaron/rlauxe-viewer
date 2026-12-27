@@ -408,8 +408,8 @@ class SamplingTable(
         appendLine("  risk cumulative distribution = ${showDeciles(riskus, 2)}")
         appendLine()
 
-        appendLine("    style sampling = ${showDecilesShort(risks, 2)}")
-        appendLine("  uniform sampling = ${showDecilesShort(riskus, 2)}")
+        appendLine("    style sampling = ${showDecilesShort(risks)}")
+        appendLine("  uniform sampling = ${showDecilesShort(riskus)}")
         appendLine()
     }
 

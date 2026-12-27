@@ -104,7 +104,8 @@ class CvClaudeSampling(
     // TODO share the AuditRecord with CvContests, so changes to ContestRound affect both
     // So use functions, not values for those fields like include
     override fun setAuditRecord(auditRecord: AuditRecordIF): Boolean {
-        val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        val filename = "/home/stormy/dev/github/rla/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        // val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
         val contestSamples = ContestSamples.readFromFile(filename).associateBy { it.contest }.toSortedMap()
 
         val auditRecord = auditRecord as AuditRecord
@@ -341,8 +342,8 @@ fun reportRisks2(who: String, wantNmvrs: Map<Int, Int>, dist: List<Int>, beans: 
     appendLine("  risk cumulative distribution = ${showDeciles(riskus, 2)}") */
 
     appendLine()
-    appendLine("    style sampling = ${showDecilesShort(risks, 2)}")
-    appendLine("  uniform sampling = ${showDecilesShort(riskus, 2)}")
+    appendLine("    style sampling = ${showDecilesShort(risks)}")
+    appendLine("  uniform sampling = ${showDecilesShort(riskus)}")
     appendLine()
 }
 

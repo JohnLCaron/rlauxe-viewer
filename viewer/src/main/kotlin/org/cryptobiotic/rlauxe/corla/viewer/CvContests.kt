@@ -302,7 +302,8 @@ class CvContests(
     // state senate and state house contest, at 10%;
     // judicial district contest (district attorneys and judicial retention), at 10%.
     fun setRisk() {
-        val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        val filename = "/home/stormy/dev/github/rla/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        // val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
         val contestSamples: Map<String, ContestSamples> = ContestSamples.readFromFile(filename).associateBy { it.contest }
 
         if (show) println("samples, getCalcMvrs, getCorlaEstMvrs, contest" )
@@ -316,6 +317,7 @@ class CvContests(
             } else {
                 bean.setInclude(true)
                 if (contestSample.targeted.lowercase() == "yes") {
+                    bean.setTargeted(true)
                     if ((bean.counties()?.size ?: 0) > 55) bean.setMaxRisk(.01) // statewide
                     if (bean.getName().startsWith("Representative to the")) bean.setMaxRisk(.05) // congressional
                     if (bean.getName().startsWith("Regent")) bean.setMaxRisk(.05) // CU Regent
