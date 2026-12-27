@@ -31,7 +31,6 @@ class MvrSampleTable(
 ) : JPanel(), SubPanelIF {
 
     val tables = mutableListOf<BeanTable<out Any>>()
-    // private val mvrSampleTable: BeanTable<MvrSampleBean>
     private val mvrInfoTable: BeanTable<MvrMergedComparisonBean>
     private val comparisonLineTable: BeanTable<ComparisionLineBean>
     // val localInfo = TextHistoryPane()
@@ -41,15 +40,6 @@ class MvrSampleTable(
     var contestMvrComparisons: CountMvrErrors? = null
 
     init {
-        /* mvrSampleTable = BeanTable(
-            MvrSampleBean::class.java, prefs.node("mvrSampleTable") as PreferencesExt, false,
-            "All Mvrs", "Mvr", null
-        )
-        mvrSampleTable.addListSelectionListener {
-            val selected = mvrSampleTable.getSelectedBean()
-            if (selected != null) setSelectedSample(selected)
-        }
-        tables.add(mvrSampleTable) */
 
         mvrInfoTable = BeanTable(
             MvrMergedComparisonBean::class.java, prefs.node("MvrInfoBean") as PreferencesExt, false,
@@ -85,46 +75,27 @@ class MvrSampleTable(
         logger.debug { "MvrSampleTable setColoradoInput ${stateInput.name()} $county" }
         contestMvrComparisons = CountMvrErrors(stateInput, stateInput.mergedContestInfo, keepLines = true)
 
-        /* if (county != null) {
-            this.corlaPrngCounty = CorlaPrngCounty(stateInput, county)
-            this.corlaPrngStatewide = CorlaPrngStatewide(stateInput)
-        } */
-
         mvrInfoTable.setBeans(null)
-        // mvrSampleTable.setBeans(null)
         comparisonLineTable.setBeans(null)
 
         if (county != null) {
             val mvrInfos: List<MvrFromActivity> = contestMvrComparisons!!.getMvrsForCounty(county)
-            logger.debug { "mvrInfoTable ${mvrInfos.size} mvrs" }
+            logger.debug { "mvrSampleTable ${mvrInfos.size} mvrs" }
             val beans = mutableListOf<MvrMergedComparisonBean>()
             mvrInfos.forEach { mvr ->
                 beans.add(MvrMergedComparisonBean(mvr))
-
-                //if (county == null || mvr.county() == county) {
-                /* val sampled = if (corlaPrngCounty?.claim("${mvr.county()}: ${mvr.imprintedId()}") ?: false) "county" else {
-                    if (corlaPrngStatewide?.claim("${mvr.county()}: ${mvr.imprintedId()}") ?: false) "statewide" else "unknown"
-                } */
-                //beans.add(MvrSampleBean(mvr, ""))
-                //}
             }
             mvrInfoTable.setBeans(beans)
-            logger.debug { "mvrInfoTable setColoradoInput added ${beans.size} mvrs" }
-        }
-
-        /* val (contestMvrs, countyMvrs, mvrs, stylesByCounty) = stateInput.cardComparison()
-        logger.debug { "MvrSampleTable ${mvrs.size} mvrs" }
-        val beanss = mutableListOf<MvrSampleBean>()
-        mvrs.forEach { mvr ->
-            if (county == null || mvr.county() == county) {
-                /* val sampled = if (corlaPrngCounty?.claim("${mvr.county()}: ${mvr.imprintedId()}") ?: false) "county" else {
-                    if (corlaPrngStatewide?.claim("${mvr.county()}: ${mvr.imprintedId()}") ?: false) "statewide" else "unknown"
-                } */
-                beanss.add(MvrSampleBean(mvr, ""))
+            logger.debug { "mvrSampleTable setCountyMvrs added ${beans.size} mvrs" }
+        } else {
+            val mvrInfos: Iterator<MvrFromActivity> = contestMvrComparisons!!.getMvrs()
+            val beans = mutableListOf<MvrMergedComparisonBean>()
+            mvrInfos.forEach { mvr ->
+                beans.add(MvrMergedComparisonBean(mvr))
             }
+            mvrInfoTable.setBeans(beans)
+            logger.debug { "mvrSampleTable setCountyMvrs added ${beans.size} mvrs" }
         }
-        mvrSampleTable.setBeans(beanss)
-        logger.debug { "MvrSampleBean setColoradoInput added ${beanss.size} mvrs" } */
     }
 
     fun setSelectedSample(bean: MvrMergedComparisonBean) {
@@ -159,7 +130,7 @@ class MvrSampleTable(
         val auditReason = mvr.auditReason
         val timeOfSubmission = mvr.timeOfSubmission
 
-        val prn = mvr.prn
+        // val prn = mvr.prn // this is Corla random number modulo county size
         val seq = mvr.seq
         val duplicate = mvr.mult - 1
 
@@ -186,30 +157,6 @@ class MvrSampleTable(
         }
     }
 
-    class MvrSampleBean(val mvr: MvrComparison, val sampled: String) {
-        val countyName = mvr.county()
-        val ballotType = mvr.ballotType()
-        val imprintedId = ImprintedId(mvr.imprintedId())
-        val dbid = mvr.dbId
-        val disagree = mvr.lines.filter { it.audit_board_selection != it.choice_per_voting_computer }.count()
-
-        companion object {
-            @JvmStatic
-            fun hiddenProperties() = "mvr"
-
-            @JvmStatic
-            val beanProperties = listOf(
-                TableBeanProperty("countyName", "county name"),
-                TableBeanProperty("ballotType", "mvr ballotType"),
-                TableBeanProperty("imprintedId", "mvr imprintedId"),
-                TableBeanProperty("dbid", "CORLA internal database id"),
-                TableBeanProperty("statewide", "drawn for statewide sample, else county sample"),
-                TableBeanProperty("disagree", "number of choices that disagreed with CVR"),
-                TableBeanProperty("prn", "psuedo random number"),
-            )
-        }
-    }
-
     // data class ComparisonLine(
     //    val countyName: String,
     //    val contestName: String,
@@ -220,7 +167,7 @@ class MvrSampleTable(
     //    val dbId: Int, // apparently the opaque "db creation id"
     //    val statewide: Boolean,
     //)
-    inner class ComparisionLineBean(line: MvrComparisonLine, auditReason: AuditReason) {
+    class ComparisionLineBean(line: MvrComparisonLine, auditReason: AuditReason) {
         val countyName = line.county_name    // could live on the mvr
         val contest = line.contest_name     // could live on the mvr
         val imprintedId = line.imprinted_id     // could live on the mvr
@@ -232,59 +179,6 @@ class MvrSampleTable(
         val target = auditReason
     }
 }
-
-/*
-class CorlaPrngCounty(stateInput: ElectionInput, val county: String, verbose: Boolean = false) {
-    val prnIds: List<String>
-    val prnIdSet: Set<String>
-    val countyMvrs: Int
-
-    init {
-        println("-------------- $county")
-        val strata = stateInput.countyStrataMap[county]!!
-        val countyManifest = stateInput.countyManifest(county)!!
-        // modulus max - min + 1 = 1_444_047
-        val prng = CorlaPrng(stateInput.seed, 1, strata.ballotCardCount) // without replacement (!)
-        if (verbose) println("  county population=${strata.ballotCardCount} nmvrs =${strata.countyMvrs}") // 2020 doesnt know which are statewide
-        countyMvrs = strata.countyMvrs
-
-        val prns = mutableListOf<Int>()
-        repeat(strata.nmvrs) { prns.add(prng.next()) }
-        if (verbose) println("  prns size=${prns.size} unique=${prns.toSet().size}")
-
-        prnIds = prns.map { prn -> countyManifest.idFromIndex(prn, 0) }
-        prnIdSet = prnIds.toSet()
-        if (verbose) println("  ids size=${prnIds.size} unique=${prnIdSet.size}")
-    }
-
-    fun claim(id: String): Boolean {
-        return prnIdSet.contains(id)
-    }
-}
-
-class CorlaPrngStatewide(val stateInput: ElectionInput, val population: Int = 4_114_582, val statewideNmvrs: Int = 953, val verbose: Boolean = false) {
-    val prnIds: List<String>
-    val prnIdSet: Set<String>
-
-    init {
-        val prng = CorlaPrng(stateInput.seed, 1, population) // without replacement (!)
-
-        val prns = mutableListOf<Int>()
-        repeat(statewideNmvrs) { prns.add(prng.next()) }
-        if (verbose) println("  prns size=${prns.size} unique=${prns.toSet().size}")
-
-        val manifest = stateInput.statewideManifest()
-        println("  manifest.totalCards=${manifest.totalCards}")
-
-        prnIds = prns.map { prn -> manifest.idFromIndex(prn) }
-        prnIdSet = prnIds.toSet()
-        if (verbose) println("  ids size=${prnIds.size} unique=${prnIdSet.size}")
-    }
-
-    fun claim(id: String): Boolean {
-        return prnIdSet.contains(id)
-    }
-} */
 
 class ImprintedId(val id: String): Comparable<ImprintedId> {
     val token: List<Int?>

@@ -21,7 +21,8 @@ import javax.swing.*
 class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewerMain(prefs, fontSize) {
     var corlaInputPanel: ColoradoInputTable
     var countiesTab: CiCounties
-    var mvrSamplePanel: MvrSampleTable
+    var allMvrsTable: MvrSampleTable
+    var countyMvrsTable: MvrSampleTable
     var mvrComparisonPanel: MvrComparisonTable
 
     var countyCvrTabs  = JTabbedPane(JTabbedPane.TOP)
@@ -48,12 +49,19 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
         topTabs.addTab("Counties", countiesTab)
         activePanels.add(countiesTab)
 
-        mvrSamplePanel = MvrSampleTable(
+        allMvrsTable = MvrSampleTable(
+            (prefs.node("allMvrsTable") as PreferencesExt),
+            infoTA, infoWindow, fontSize
+        )
+        topTabs.addTab("All Mvrs", allMvrsTable)
+        activePanels.add(allMvrsTable)
+
+        countyMvrsTable = MvrSampleTable(
             (prefs.node("mvrSamplePanel") as PreferencesExt),
             infoTA, infoWindow, fontSize
         )
-        topTabs.addTab("County Samples", mvrSamplePanel)
-        activePanels.add(mvrSamplePanel)
+        topTabs.addTab("County Mvrs", countyMvrsTable)
+        activePanels.add(countyMvrsTable)
 
         mvrComparisonPanel = MvrComparisonTable(
             (prefs.node("mvrComparisonPanel") as PreferencesExt),
@@ -80,11 +88,6 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
             infoTA, infoWindow, fontSize)
         countyCvrTabs.addTab("MvrStyles", countyStylesTable)
         activePanels.add(countyStylesTable)
-
-        /* countyMvrTable = MvrSampleTable((prefs.node("countyMvrTable") as PreferencesExt),
-            infoTA, infoWindow, fontSize)
-        countyCvrTabs.addTab("County Samples", countyMvrTable)
-        activePanels.add(countyMvrTable) */
 
         countyCardsTable = CiCountyCards((prefs.node("countyCvrsTable") as PreferencesExt),
             infoTA, infoWindow, fontSize)
@@ -148,8 +151,7 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
     fun setInput(input: ElectionInput) {
         currentStateInput = input
         countiesTab.setColoradoInput(input)
-        // mvrSamplePanel.setColoradoInput(input, null)
-        // mvrComparisonPanel.setColoradoInput(input)
+        allMvrsTable.setColoradoInput(input, null)
         headerLabel.setText(input.name())
         logger.info{"ColoradoInput.setAuditRecord to $auditRecordDir"}
     }
@@ -158,7 +160,7 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
         currentCountyInput = countyInput
         countyCards = null
 
-        mvrSamplePanel.setColoradoInput(currentStateInput!!, countyInput.countyName)
+        countyMvrsTable.setColoradoInput(currentStateInput!!, countyInput.countyName)
         mvrComparisonPanel.setColoradoInput(currentStateInput!!, countyInput.countyName)
 
         countySchemaTable.setCorlaInput( currentStateInput!!, countyInput)
@@ -173,7 +175,7 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
     }
 
     fun setCounty(countyName: String) {
-        mvrSamplePanel.setColoradoInput(currentStateInput!!, countyName)
+        countyMvrsTable.setColoradoInput(currentStateInput!!, countyName)
         mvrComparisonPanel.setColoradoInput(currentStateInput!!, countyName)
         headerLabel.setText("${currentStateInput!!.name()} : ${countyName} County")
     }
