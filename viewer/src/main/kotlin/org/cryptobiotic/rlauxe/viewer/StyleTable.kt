@@ -11,7 +11,7 @@ import org.cryptobiotic.rlauxe.persist.AuditRecord
 import org.cryptobiotic.rlauxe.persist.AuditRecord.Companion.read
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
 import ucar.util.prefs.PreferencesExt
@@ -34,7 +34,7 @@ class StyleTable(
     private val split1: JSplitPane
 
     private var auditRecord: AuditRecord? = null
-    var mvrManager: PersistedMvrManager? = null
+    var mvrManager: PersistedAuditManager? = null
 
     init {
         // class BeanTable<T>(
@@ -93,7 +93,7 @@ class StyleTable(
             return false
         }
         this.auditRecord = auditRecord as AuditRecord
-        this.mvrManager = PersistedMvrManager(this.auditRecord!!, false)
+        this.mvrManager = PersistedAuditManager(this.auditRecord!!, false)
 
         styleTable.setBeans(null)
 
@@ -114,7 +114,7 @@ class StyleTable(
         // auditRecord.
         val beanList = mutableListOf<StyleBean>()
         val styles = mvrManager!!.styles()
-        styles.filter{ it.id().first == wantCounty }.forEach {
+        styles.filter{ it.countyId().first == wantCounty }.forEach {
             beanList.add(StyleBean(it))
         }
         styleTable.setBeans(beanList)
@@ -131,9 +131,9 @@ class StyleTable(
     }
 
     class StyleBean(val style: StyleIF) {
-        val county = style.id().first
-        val styleName = style.name()
-        val id = style.id()
+        val county = style.countyId().first
+        val styleName = style.name
+        val id = style.countyId()
         val ncards= style.ncards()
         val exactContests= style.hasExactContests()
         val ncontests= style.possibleContests().size

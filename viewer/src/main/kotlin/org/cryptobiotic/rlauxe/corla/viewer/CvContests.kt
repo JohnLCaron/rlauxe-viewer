@@ -3,7 +3,7 @@ package org.cryptobiotic.rlauxe.corla.viewer
 import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.workflow.Config
 import org.cryptobiotic.rlauxe.workflow.ContestRound
-import org.cryptobiotic.rlauxe.core.CountyPools
+import org.cryptobiotic.rlauxe.core.CountyTabulation
 import org.cryptobiotic.rlauxe.beans.BeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.printTable
@@ -29,8 +29,7 @@ import org.cryptobiotic.rlauxe.util.roundUp
 import org.cryptobiotic.rlauxe.util.trunc
 import org.cryptobiotic.rlauxe.viewer.AuditRecordViewerIF
 import org.cryptobiotic.rlauxe.viewer.SubPanelIF
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
-import org.cryptobiotic.rlauxe.workflow.resampleAndSaveResults
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import org.cryptobiotic.rlauxe.workflow.saveAuditRound
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
@@ -64,7 +63,7 @@ class CvContests(
     private var countyAudit: CountyAuditRecord? = null
     private var config: Config? = null
     private var infos: Map<Int, ContestInfo> = emptyMap()
-    private var countyAcPools: List<CountyPools> = emptyList()
+    private var countyAcPools: List<CountyTabulation> = emptyList()
 
     private var auditRiskLimit: Double = 0.0
     private var samplingChanged = false
@@ -144,8 +143,8 @@ class CvContests(
         this.auditRiskLimit = config!!.riskLimit
         CvContestBean.auditRiskLimit = config!!.riskLimit
 
-        val mvrManager = PersistedMvrManager(this.countyAudit!!, false)
-        val countyPools = mvrManager.countyAcPools()
+        val mvrManager = PersistedAuditManager(this.countyAudit!!, false)
+        val countyPools = mvrManager.countyTabulations()
         if (countyPools == null) return false
         this.countyAcPools = countyPools
 
@@ -178,8 +177,8 @@ class CvContests(
 
     fun setSelectedContest(contestBean: CvContestBean) {
         val beans = mutableListOf<CvContestCountyBean>()
-        this.countyAcPools.forEach { countyPool: CountyPools ->
-            // contestTab from CountyPools (what it should be, according to auditcenter)
+        this.countyAcPools.forEach { countyPool: CountyTabulation ->
+            // contestTab from CountyTabulation (what it should be, according to auditcenter)
             val countyContestTab = countyPool.contestTabs[contestBean.getId()]
             if (countyContestTab != null) {
                 val info = this.infos[contestBean.getId()]!!
@@ -302,8 +301,8 @@ class CvContests(
     // state senate and state house contest, at 10%;
     // judicial district contest (district attorneys and judicial retention), at 10%.
     fun setRisk() {
-        val filename = "/home/stormy/dev/github/rla/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
-        // val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        // val filename = "/home/stormy/dev/github/rla/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
         val contestSamples: Map<String, ContestSamples> = ContestSamples.readFromFile(filename).associateBy { it.contest }
 
         if (show) println("samples, getCalcMvrs, getCorlaEstMvrs, contest" )
@@ -809,7 +808,7 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
 }
 
 // all the counties for this contest
-class CvContestCountyBean(val pool: CountyPools, val contestTab: ContestTabulation, val info: ContestInfo) {
+class CvContestCountyBean(val pool: CountyTabulation, val contestTab: ContestTabulation, val info: ContestInfo) {
     val countyName: String
     val contestId: Int
     val vunderTab: Vunder
@@ -818,7 +817,7 @@ class CvContestCountyBean(val pool: CountyPools, val contestTab: ContestTabulati
     init {
         countyName = pool.countyName
         contestId = contestTab.contestId
-        vunderTab = contestTab.votesAndUndervotes(Pair(pool.countyName, pool.countyPoolId), contestTab.ncards(), true)
+        vunderTab = contestTab.votesAndUndervotes(Pair(pool.countyName, pool.countyPoolsId), contestTab.ncards(), true)
     }
 
     val undervotes = vunderTab.undervotes  // vunder properly calculates when voteForN > 1

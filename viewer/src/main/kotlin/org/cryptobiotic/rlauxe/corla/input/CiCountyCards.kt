@@ -94,7 +94,8 @@ class CiCountyCards(
         append(bean.show(currentSchema!!))
     }
 
-    fun setCountyInput(countyCards: CountyCardsFromManifest): Boolean {
+    fun setCountyInput(countyCards: CountyCardsFromManifest?): Boolean {
+        if (countyCards == null) return false
         if (currentCountyCards == countyCards) return true
 
         countyCardTable.setBeans(null)

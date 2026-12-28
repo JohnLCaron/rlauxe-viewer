@@ -77,7 +77,7 @@ class ColoradoAuditViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
         // detail tabs
 
         countyPools = CountyPoolsTable((prefs.node("CountyPoolsTable") as PreferencesExt?)!!, infoTA, infoWindow, fontSize)
-        detailTabs.addTab("CountyPools", countyPools)
+        detailTabs.addTab("CountyTabulation", countyPools)
         activePanels.add(countyPools)
 
         stateStyles = StyleTable((prefs.node("Styles") as PreferencesExt?)!!, infoTA, infoWindow, fontSize)

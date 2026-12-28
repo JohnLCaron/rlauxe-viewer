@@ -127,7 +127,7 @@ class CiCounties(
         // being driven by countyTabsAllContests
         val countyBeans = mutableListOf<CountyBean>()
         input.countyTabsAllContests().forEach { (county, countyTab) ->
-            val corlaCountyInput = input.corlaCountyInput(county)
+            val corlaCountyInput = input.countyInput(county)
             countyBeans.add(
                 CountyBean(county, countyTab, strataMap[county]!!, corlaCountyInput, inputDataMap[county], redactedCountMap[county]))
         }

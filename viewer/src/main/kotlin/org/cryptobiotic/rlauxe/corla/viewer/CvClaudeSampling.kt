@@ -104,8 +104,8 @@ class CvClaudeSampling(
     // TODO share the AuditRecord with CvContests, so changes to ContestRound affect both
     // So use functions, not values for those fields like include
     override fun setAuditRecord(auditRecord: AuditRecordIF): Boolean {
-        val filename = "/home/stormy/dev/github/rla/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
-        // val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        // val filename = "/home/stormy/dev/github/rla/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
+        val filename = "/home/joncifer/IdeaProjects/rlauxe/cases/src/test/data/corla2020/2020-general.csv"
         val contestSamples = ContestSamples.readFromFile(filename).associateBy { it.contest }.toSortedMap()
 
         val auditRecord = auditRecord as AuditRecord

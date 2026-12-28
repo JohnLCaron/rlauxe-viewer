@@ -15,7 +15,7 @@ import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
 import org.cryptobiotic.rlauxe.util.ContestTabulation
 import org.cryptobiotic.rlauxe.util.ContestTabulationIF
 import org.cryptobiotic.rlauxe.util.sumContestTabulations
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
 import ucar.util.prefs.PreferencesExt
@@ -38,7 +38,7 @@ class PoolTable(
 
     private var auditRecordLocation: String = "none"
     private var auditRecord: AuditRecord? = null
-    var mvrManager: PersistedMvrManager? = null
+    var mvrManager: PersistedAuditManager? = null
     var infos: Map<Int, ContestInfo> = emptyMap()
 
     init {
@@ -101,7 +101,7 @@ class PoolTable(
         contestTable.setBeans(null)
 
         this.auditRecord = auditRecord as AuditRecord
-        this.mvrManager = PersistedMvrManager(this.auditRecord!!, false)
+        this.mvrManager = PersistedAuditManager(this.auditRecord!!, false)
         this.infos = auditRecord.contests.associate { it.id to it.contest.info() }
         val pools = mvrManager!!.pools()
         if (pools == null) {
@@ -160,8 +160,8 @@ class PoolTable(
     /**/////////////////////////////////////////////////////////////// */
     class PoolBean (val pool: CardPool) {
         val county = pool.county
-        val name = pool.name()
-        val id = pool.poolId
+        val name = pool.name
+        val id = pool.id
         val singleStyle = pool.hasExactContests()
         val ncards = pool.ncards()
         val ncontests = pool.possibleContests().size
@@ -183,7 +183,7 @@ class PoolTable(
     }
 
     class ContestTabBean(val pool: CardPool, val contestTab: ContestTabulationIF, val info: ContestInfo) {
-        val vunder = contestTab.votesAndUndervotes(pool.id(), pool.ncards(), pool.hasExactContests())
+        val vunder = contestTab.votesAndUndervotes(pool.countyId(), pool.ncards(), pool.hasExactContests())
 
         val contestId = info.id
         val contestName = info.name
