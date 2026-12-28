@@ -11,7 +11,7 @@ import org.cryptobiotic.rlauxe.persist.AuditRecord
 import org.cryptobiotic.rlauxe.persist.AuditRecord.Companion.read
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
 import ucar.util.prefs.PreferencesExt
@@ -34,7 +34,7 @@ class StyleTable(
     private val split1: JSplitPane
 
     private var auditRecord: AuditRecord? = null
-    var mvrManager: PersistedMvrManager? = null
+    var mvrManager: PersistedAuditManager? = null
 
     init {
         // class BeanTable<T>(
@@ -93,7 +93,7 @@ class StyleTable(
             return false
         }
         this.auditRecord = auditRecord as AuditRecord
-        this.mvrManager = PersistedMvrManager(this.auditRecord!!, false)
+        this.mvrManager = PersistedAuditManager(this.auditRecord!!, false)
 
         styleTable.setBeans(null)
 

@@ -16,7 +16,7 @@ import org.cryptobiotic.rlauxe.persist.Publisher
 import org.cryptobiotic.rlauxe.persist.SortedManifest
 import org.cryptobiotic.rlauxe.persist.csv.AddStyles
 import org.cryptobiotic.rlauxe.persist.csv.readCardsCsvIterator
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
 import ucar.util.prefs.PreferencesExt
@@ -43,7 +43,7 @@ class MvrsTable(
 
     private var auditRecordLocation: String? = "none"
     private var auditRecord: AuditRecord? = null
-    private var mvrManager: PersistedMvrManager? = null
+    private var mvrManager: PersistedAuditManager? = null
     private var needsReading = true
 
     private var cardManifest: SortedManifest? = null
@@ -95,7 +95,7 @@ class MvrsTable(
         logger.debug{"setAuditRecord ${auditRecord.topdir}"}
         cardTable.setBeans(null)
 
-        this.mvrManager = PersistedMvrManager(auditRecord, false)
+        this.mvrManager = PersistedAuditManager(auditRecord, false)
 
         needsReading = true
         readCards(1)

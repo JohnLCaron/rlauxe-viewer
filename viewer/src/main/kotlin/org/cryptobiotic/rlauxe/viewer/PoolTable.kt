@@ -15,7 +15,7 @@ import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
 import org.cryptobiotic.rlauxe.util.ContestTabulation
 import org.cryptobiotic.rlauxe.util.ContestTabulationIF
 import org.cryptobiotic.rlauxe.util.sumContestTabulations
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
 import ucar.util.prefs.PreferencesExt
@@ -38,7 +38,7 @@ class PoolTable(
 
     private var auditRecordLocation: String = "none"
     private var auditRecord: AuditRecord? = null
-    var mvrManager: PersistedMvrManager? = null
+    var mvrManager: PersistedAuditManager? = null
     var infos: Map<Int, ContestInfo> = emptyMap()
 
     init {
@@ -101,7 +101,7 @@ class PoolTable(
         contestTable.setBeans(null)
 
         this.auditRecord = auditRecord as AuditRecord
-        this.mvrManager = PersistedMvrManager(this.auditRecord!!, false)
+        this.mvrManager = PersistedAuditManager(this.auditRecord!!, false)
         this.infos = auditRecord.contests.associate { it.id to it.contest.info() }
         val pools = mvrManager!!.pools()
         if (pools == null) {

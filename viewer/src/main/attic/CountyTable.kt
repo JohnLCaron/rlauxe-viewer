@@ -5,7 +5,7 @@
 package org.cryptobiotic.rlauxe.corla.viewer
 
 import io.github.oshai.kotlinlogging.KotlinLogging
-import org.cryptobiotic.rlauxe.core.CountyPools
+import org.cryptobiotic.rlauxe.core.CountyTabulation
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.TableBeanProperty
 import org.cryptobiotic.rlauxe.beans.printTable
@@ -21,7 +21,7 @@ import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.util.trunc
 import org.cryptobiotic.rlauxe.viewer.AuditRecordViewerIF
 import org.cryptobiotic.rlauxe.viewer.StyleTable
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -52,14 +52,14 @@ class CountyTable(
 
     private var auditRecordLocation: String? = "none"
     private var countyRecord: CountyAuditRecord? = null
-    var mvrManager: PersistedMvrManager? = null
+    var mvrManager: PersistedAuditManager? = null
     var infos: Map<Int, ContestInfo> = emptyMap()
-    var countyCvrPoolsMap: Map<String, CountyPools> = emptyMap()
+    var countyCvrPoolsMap: Map<String, CountyTabulation> = emptyMap()
 
     init {
         countyTable = BeanTable(
             CountyPoolsBean::class.java, prefs.node("countyCardPool") as PreferencesExt, false,
-            "CountyPools", "CountyPools", null
+            "CountyTabulation", "CountyTabulation", null
         )
         countyTable.addPopupOption(
             "Show CountyPool",
@@ -136,7 +136,7 @@ class CountyTable(
 
         if (auditRecord !is CountyAuditRecord) return false
         this.countyRecord = auditRecord
-        this.mvrManager = PersistedMvrManager(this.countyRecord!!, false)
+        this.mvrManager = PersistedAuditManager(this.countyRecord!!, false)
 
         val countyPools = mvrManager!!.countyAcPools()
         if (countyPools == null) return false
@@ -241,7 +241,7 @@ class CountyTable(
 
     ////////////////////////////////////////////////////////////////
 
-    class CountyPoolsBean(val countyPool: CountyPools, val countyData: Stratum) {
+    class CountyPoolsBean(val countyPool: CountyTabulation, val countyData: Stratum) {
         val countyName = countyPool.countyName
         val countyPoolId = countyPool.countyPoolId
         val totalCards = countyPool.cardCount

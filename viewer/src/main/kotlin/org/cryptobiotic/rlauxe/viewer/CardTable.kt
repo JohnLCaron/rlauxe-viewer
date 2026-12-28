@@ -15,7 +15,7 @@ import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
 import org.cryptobiotic.rlauxe.persist.csv.AddStyles
 import org.cryptobiotic.rlauxe.persist.csv.readCardsCsvIterator
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
 import ucar.util.prefs.PreferencesExt
@@ -41,7 +41,7 @@ class CardTable(
     private val split1: JSplitPane
 
     private var auditRecord: AuditRecord? = null
-    // private var mvrManager: PersistedMvrManager? = null
+    // private var mvrManager: PersistedAuditManager? = null
     private var needsReading = true
 
     // private var cardManifest: SortedManifest? = null
@@ -88,7 +88,7 @@ class CardTable(
         logger.debug{"CardTable setAuditRecord from ${auditRecord.topdir}"}
         cardTable.setBeans(null)
         this.auditRecord = auditRecord as AuditRecord
-        // this.mvrManager = PersistedMvrManager(this.auditRecord!!, false)
+        // this.mvrManager = PersistedAuditManager(this.auditRecord!!, false)
 
         needsReading = true
 
@@ -107,7 +107,7 @@ class CardTable(
         val config = auditRecord!!.config
         val cutoff = config.round.sampling.contestSampleCutoff
         val ncardsToRead = if (cutoff == null || cutoff < 10001) 10001 else cutoff
-        val mvrManager = PersistedMvrManager(this.auditRecord!!, false)
+        val mvrManager = PersistedAuditManager(this.auditRecord!!, false)
 
         try {
             val cardManifest = mvrManager.sortedManifest()
@@ -145,11 +145,12 @@ class CardTable(
         val config = auditRecord!!.config
         val cutoff = config.round.sampling.contestSampleCutoff
         val ncardsToRead = if (cutoff == null || cutoff < 10001) 10001 else cutoff
+        val manager = PersistedAuditManager(auditRecord!!)
 
         try {
             val publisher = auditRecord!!.publisher
-            val styles = auditRecord!!.readCardStyles()
-            val cardManifestIter = readCardsCsvIterator(publisher.cardManifestFile(), AddStyles(styles))
+            val styles = manager.styles
+            val cardManifestIter = manager.cardIterable().iterator()
 
             val pools = mutableMapOf<String, StyleIF>() // sorted
             for (pool in styles) {

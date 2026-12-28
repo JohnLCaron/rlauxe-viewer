@@ -162,7 +162,7 @@ class SamplingTable(
 
             contestRoundMap = lastAuditRound!!.contestRounds.associateBy { it.id }
 
-            /* val mvrManager = PersistedMvrManager(this.countyAudit!!, false)
+            /* val mvrManager = PersistedAuditManager(this.countyAudit!!, false)
             val countyPools = mvrManager.countyPools()
             if (countyPools == null) return false
             this.countyPools = countyPools

@@ -8,6 +8,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.co.county.CountyCardsFromManifest
 import org.cryptobiotic.rlauxe.co.election.ElectionInput
 import org.cryptobiotic.rlauxe.co.county.CountyInput
+import org.cryptobiotic.rlauxe.co.county.CountyInputNoCvrs
 import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.verify.VerifyContests
 import org.cryptobiotic.rlauxe.viewer.RlauxeViewerMain
@@ -201,28 +202,31 @@ class ColoradoInputViewer(prefs: PreferencesExt, fontSize: Float) : RlauxeViewer
             appendLine("cvrsSource = ${cc.cvrsSource}")
             appendLine()
 
-            val corlaCvrs = countyCards().corlaCvrs
-            appendLine("         cvrs = ${nfn(corlaCvrs.nrows(), 6)}")
-            val nredactedCvrs = corlaCvrs.redaction().nredactedCvrs()
-            appendLine("redacted cvrs = ${nfn(nredactedCvrs, 6)}")
-            appendLine("   total cvrs = ${nfn(corlaCvrs.nrows() + nredactedCvrs, 6)}")
-            appendLine()
-            appendLine("# contests = ${corlaCvrs.schema.contests.size}")
-            appendLine("# redactedGroups = ${corlaCvrs.redaction().groups().size}")
-            appendLine("# cardStyles = ${corlaCvrs.cardStyles().size}")
-            val sumCardStyles = corlaCvrs.cardStyles().sumOf { it.ncards }
-            appendLine("sum cardStyles.count = ${sumCardStyles}")
+            if (countyCards() != null) {
+                val corlaCvrs = countyCards()!!.corlaCvrs
+                appendLine("         cvrs = ${nfn(corlaCvrs.nrows(), 6)}")
+                val nredactedCvrs = corlaCvrs.redaction().nredactedCvrs()
+                appendLine("redacted cvrs = ${nfn(nredactedCvrs, 6)}")
+                appendLine("   total cvrs = ${nfn(corlaCvrs.nrows() + nredactedCvrs, 6)}")
+                appendLine()
+                appendLine("# contests = ${corlaCvrs.schema.contests.size}")
+                appendLine("# redactedGroups = ${corlaCvrs.redaction().groups().size}")
+                appendLine("# cardStyles = ${corlaCvrs.cardStyles().size}")
+                val sumCardStyles = corlaCvrs.cardStyles().sumOf { it.ncards }
+                appendLine("sum cardStyles.count = ${sumCardStyles}")
 
-            appendLine()
-            appendLine("cvr file election name = ${corlaCvrs.electionName}")
-            appendLine("cvr formatVersion= ${corlaCvrs.formatVersion}")
-            appendLine("cvr redactionVersion = ${corlaCvrs.redactionVersion}")
+                appendLine()
+                appendLine("cvr file election name = ${corlaCvrs.electionName}")
+                appendLine("cvr formatVersion= ${corlaCvrs.formatVersion}")
+                appendLine("cvr redactionVersion = ${corlaCvrs.redactionVersion}")
+            }
         }
     }
 
     private var countyCards: CountyCardsFromManifest? = null
-    fun countyCards(): CountyCardsFromManifest {
+    fun countyCards(): CountyCardsFromManifest? {
         if (countyCards != null) return countyCards!!
+        if (currentCountyInput is CountyInputNoCvrs) return null
         logger.debug{"make CountyCardsFromManifest for ${currentCountyInput!!.countyName}"}
         countyCards =  CountyCardsFromManifest(currentCountyInput!!)
         return countyCards!!

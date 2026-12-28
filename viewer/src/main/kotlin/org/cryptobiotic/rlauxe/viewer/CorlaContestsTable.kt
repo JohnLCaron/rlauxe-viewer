@@ -4,7 +4,7 @@ import io.github.oshai.kotlinlogging.KotlinLogging
 import org.cryptobiotic.rlauxe.workflow.AuditRoundIF
 import org.cryptobiotic.rlauxe.workflow.Config
 import org.cryptobiotic.rlauxe.workflow.ContestRound
-import org.cryptobiotic.rlauxe.core.CountyPools
+import org.cryptobiotic.rlauxe.core.CountyTabulation
 import org.cryptobiotic.rlauxe.beans.BeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
 import org.cryptobiotic.rlauxe.beans.printTable
@@ -23,7 +23,7 @@ import org.cryptobiotic.rlauxe.util.dfn
 import org.cryptobiotic.rlauxe.util.nfn
 import org.cryptobiotic.rlauxe.util.roundToClosest
 import org.cryptobiotic.rlauxe.util.trunc
-import org.cryptobiotic.rlauxe.workflow.PersistedMvrManager
+import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.BAMutil
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -60,8 +60,8 @@ class CorlaContestsTable(
     private var infos: Map<Int, ContestInfo> = emptyMap()
 
     // heres where we have both and are comparing them ...
-    private var countyAcPools: List<CountyPools> = emptyList()
-    private var countyCvrPools: Map<String, CountyPools> = emptyMap()
+    private var countyAcPools: List<CountyTabulation> = emptyList()
+    private var countyCvrPools: Map<String, CountyTabulation> = emptyMap()
 
     private var auditRiskLimit: Double = 0.0
     private var samplingChanged = false
@@ -149,11 +149,11 @@ class CorlaContestsTable(
             this.auditRiskLimit = config!!.riskLimit
             CorlaContestBean.auditRiskLimit = config!!.riskLimit
 
-            val mvrManager = PersistedMvrManager(this.countyAudit!!, false)
-            val countyPools = mvrManager.countyAcPools()
+            val mvrManager = PersistedAuditManager(this.countyAudit!!, false)
+            val countyPools = mvrManager.countyTabulations()
             if (countyPools == null) return false
             this.countyAcPools = countyPools
-            val countyCvrPools = mvrManager.countyCvrPools()
+            val countyCvrPools = mvrManager.countyCvrTabulations()
             if (countyCvrPools != null)
                 this.countyCvrPools = countyCvrPools.associateBy { it.countyName }
 
@@ -194,8 +194,8 @@ class CorlaContestsTable(
 
     fun setSelectedContest(contestBean: CorlaContestBean) {
         val beans = mutableListOf<ContestCountyBean>()
-        this.countyAcPools.forEach { countyPool : CountyPools ->
-            // contestTab from CountyPools (what it should be, according to auditcenter)
+        this.countyAcPools.forEach { countyPool : CountyTabulation ->
+            // contestTab from CountyTabulation (what it should be, according to auditcenter)
             val countyContestTab = countyPool.contestTabs[contestBean.getId()]
             if (countyContestTab != null) {
                 val info = this.infos[contestBean.getId()]!!
@@ -593,7 +593,7 @@ class CorlaContestsTable(
     }
 
     // all the counties for this contest
-    class ContestCountyBean(val pool: CountyPools, val contestTab: ContestTabulation, val info: ContestInfo, val isCvrs: Boolean) {
+    class ContestCountyBean(val pool: CountyTabulation, val contestTab: ContestTabulation, val info: ContestInfo, val isCvrs: Boolean) {
         val countyName: String
         val contestId: Int
         val vunderTab: Vunder
