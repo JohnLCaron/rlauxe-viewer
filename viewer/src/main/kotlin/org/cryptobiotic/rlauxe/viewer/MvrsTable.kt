@@ -13,7 +13,6 @@ import org.cryptobiotic.rlauxe.persist.AuditRecord
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
 import org.cryptobiotic.rlauxe.persist.Publisher
-import org.cryptobiotic.rlauxe.persist.SortedManifest
 import org.cryptobiotic.rlauxe.persist.csv.AddStyles
 import org.cryptobiotic.rlauxe.persist.csv.readCardsCsvIterator
 import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
@@ -46,7 +45,6 @@ class MvrsTable(
     private var mvrManager: PersistedAuditManager? = null
     private var needsReading = true
 
-    private var cardManifest: SortedManifest? = null
     var poolMap: MutableMap<String, StyleIF> = mutableMapOf<String, StyleIF>()
 
     init {
