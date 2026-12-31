@@ -728,7 +728,18 @@ class CvContestBean(auditRecord: AuditRecord, var contestUA: ContestWithAssertio
         }
     }
 
+    fun getOppMvrs() = if (getTargeted()) 0 else (this.getHaveMvrs() - this.getMaxMvrs())
     fun getMvrsExtra() = this.getHaveMvrs() - (this.getEstMvrs() ?: 0)
+
+    fun getOppRisk(): Double {
+        if (getTargeted()) return 0.0
+        val minAssertion = contestUA.minClcaAssertion()
+        if (minAssertion == null) return 0.0
+        val noerror = minAssertion.noerror
+        val with = estRiskStandardBet(contestUA.Npop, noerror, getHaveMvrs())
+        val without = estRiskStandardBet(contestUA.Npop, noerror, getMaxMvrs())
+        return with - without
+    }
 
     fun getNoerror(): Double {
         val minAssertion = contestUA.minAssertion()

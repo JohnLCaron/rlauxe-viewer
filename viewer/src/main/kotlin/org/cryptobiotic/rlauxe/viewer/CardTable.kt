@@ -10,11 +10,10 @@ import org.cryptobiotic.rlauxe.core.AuditableCard
 import org.cryptobiotic.rlauxe.core.StyleIF
 import org.cryptobiotic.rlauxe.beans.BeanProperties
 import org.cryptobiotic.rlauxe.beans.BeanTable
+import org.cryptobiotic.rlauxe.core.voteString
 import org.cryptobiotic.rlauxe.persist.AuditRecord
 import org.cryptobiotic.rlauxe.persist.AuditRecordIF
 import org.cryptobiotic.rlauxe.persist.CompositeAuditRecord
-import org.cryptobiotic.rlauxe.persist.csv.AddStyles
-import org.cryptobiotic.rlauxe.persist.csv.readCardsCsvIterator
 import org.cryptobiotic.rlauxe.workflow.PersistedAuditManager
 import ucar.ui.widget.IndependentWindow
 import ucar.ui.widget.TextHistoryPane
@@ -110,7 +109,7 @@ class CardTable(
         val mvrManager = PersistedAuditManager(this.auditRecord!!, false)
 
         try {
-            val cardManifest = mvrManager.sortedManifest()
+            val cardManifest = mvrManager.cardManifest()
             val styles = mvrManager.styles()
             val pools = mutableMapOf<String, StyleIF>() // sorted
             for (pool in styles) {
@@ -121,7 +120,7 @@ class CardTable(
 
             val beanList = mutableListOf<CardBean>()
             var index = 1
-            cardManifest.cardIterable.iterator().use { iter ->
+            cardManifest.iterator().use { iter ->
                 while (iter.hasNext() && index < ncardsToRead) {
                     val card = iter.next()
                     beanList.add(CardBean(card))
@@ -150,7 +149,7 @@ class CardTable(
         try {
             val publisher = auditRecord!!.publisher
             val styles = manager.styles
-            val cardManifestIter = manager.cardIterable().iterator()
+            val cardManifestIter = manager.cardManifest().iterator()
 
             val pools = mutableMapOf<String, StyleIF>() // sorted
             for (pool in styles) {
@@ -212,7 +211,7 @@ class CardBean(val card: AuditableCard) {
     val styleName = card.style?.name ?: "not set"
     val poolId = card.poolId()
 
-    val votes = card.voteString()
+    val votes = voteString(card.votes())
 
     fun show()= buildString {
         appendLine(card.toString())
